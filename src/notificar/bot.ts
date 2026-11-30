@@ -1,4 +1,4 @@
-import { Bot } from "grammy";
+import { Bot, type Context } from "grammy";
 import type { RepositorioVagas } from "../store/tipos.js";
 import {
   criarTecladoVaga,
@@ -48,6 +48,18 @@ export function ehAutorizado(
 }
 
 /**
+ * Responde o callback sem derrubar o handler: no modo GitHub Actions o clique
+ * é processado minutos depois e o Telegram recusa responder query antiga.
+ */
+async function responderCallback(ctx: Context, texto?: string): Promise<void> {
+  try {
+    await ctx.answerCallbackQuery(texto ? { text: texto } : undefined);
+  } catch {
+    // query expirada: o registro e a edição da mensagem continuam valendo
+  }
+}
+
+/**
  * Cria o bot do Telegram com:
  * - filtro de segurança (ignora qualquer chat/usuário diferente do `.env`);
  * - comando `/semana` (agregado por fonte nos últimos 7 dias);
@@ -77,13 +89,13 @@ export function criarBot(opcoes: OpcoesBot): Bot {
   bot.on("callback_query:data", async (ctx) => {
     const parsed = decodificarCallback(ctx.callbackQuery.data);
     if (!parsed) {
-      await ctx.answerCallbackQuery();
+      await responderCallback(ctx);
       return;
     }
 
     const vaga = opcoes.repo.buscarPorId(parsed.vagaId);
     if (!vaga) {
-      await ctx.answerCallbackQuery({ text: "Vaga não encontrada." });
+      await responderCallback(ctx, "Vaga não encontrada.");
       return;
     }
 
@@ -91,7 +103,7 @@ export function criarBot(opcoes: OpcoesBot): Bot {
 
     const textoToast =
       parsed.acao === "apliquei" ? "Registrado: Apliquei" : "Registrado: Descartada";
-    await ctx.answerCallbackQuery({ text: textoToast });
+    await responderCallback(ctx, textoToast);
 
     await ctx.editMessageText(formatarVaga(vaga, parsed.acao), {
       parse_mode: "HTML",
