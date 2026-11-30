@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+/**
+ * Configura o modo GitHub Actions a partir do seu .env local:
+ *   - gera DB_CHAVE (se ainda não existir) e grava no .env;
+ *   - envia os segredos do Telegram e a DB_CHAVE para o repositório (gh secret set);
+ *   - define as variáveis HORA_RESUMO, INTERVALO_COLETA_HORAS e CICLO_ATIVO=true.
+ *
+ * Requisitos: GitHub CLI (gh) logado com acesso ao repositório.
+ * Uso: npm run configurar:actions
+ *
+ * Os valores vão para o gh via stdin; nada é impresso na tela.
+ */
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+const ARQUIVO_ENV = ".env";
+const SEGREDOS = [
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_CHAT_ID",
+  "TELEGRAM_USER_ID",
+  "TELEGRAM_TOPICO_DEV",
+  "TELEGRAM_TOPICO_SUPORTE",
+  "DB_CHAVE",
+];
+
+function falhar(mensagem) {
+  console.error(`✗ ${mensagem}`);
+  process.exit(1);
+}
+
+function gh(args, input) {
+  const r = spawnSync("gh", args, { input, encoding: "utf8", shell: false });
+  if (r.error)
+    falhar(`não consegui rodar o gh (${r.error.message}). Instale: https://cli.github.com`);
+  if (r.status !== 0) falhar(`gh ${args.slice(0, 3).join(" ")} falhou: ${r.stderr.trim()}`);
+  return r.stdout.trim();
+}
+
+if (!existsSync(ARQUIVO_ENV)) falhar("crie o .env primeiro (cp .env.example .env) e preencha");
+gh(["auth", "status"]);
+
+let texto = readFileSync(ARQUIVO_ENV, "utf8");
+process.loadEnvFile(ARQUIVO_ENV);
+
+if (!process.env.DB_CHAVE?.trim()) {
+  const chave = randomBytes(32).toString("base64url");
+  texto = /^DB_CHAVE=.*$/m.test(texto)
+    ? texto.replace(/^DB_CHAVE=.*$/m, `DB_CHAVE=${chave}`)
+    : `${texto.trimEnd()}\nDB_CHAVE=${chave}\n`;
+  writeFileSync(ARQUIVO_ENV, texto);
+  process.env.DB_CHAVE = chave;
+  console.log("✓ DB_CHAVE gerada e salva no .env (copie o .env para o outro computador)");
+}
+
+const faltando = SEGREDOS.filter((nome) => !process.env[nome]?.trim());
+if (faltando.length > 0) falhar(`preencha no .env: ${faltando.join(", ")}`);
+
+for (const nome of SEGREDOS) {
+  gh(["secret", "set", nome], process.env[nome].trim());
+  console.log(`✓ segredo ${nome}`);
+}
+
+const variaveis = {
+  HORA_RESUMO: process.env.HORA_RESUMO?.trim() || "8",
+  INTERVALO_COLETA_HORAS: process.env.INTERVALO_COLETA_HORAS?.trim() || "3",
+  CICLO_ATIVO: "true",
+};
+for (const [nome, valor] of Object.entries(variaveis)) {
+  gh(["variable", "set", nome, "--body", valor]);
+  console.log(`✓ variável ${nome}=${valor}`);
+}
+
+console.log(`
+Pronto. O workflow "ciclo" roda sozinho a cada 15 min.
+Para testar agora:  gh workflow run ciclo.yml -f forcar=resumo
+Acompanhar:         gh run watch
+
+⚠ Não rode "npm start" com este mesmo bot enquanto o modo Actions estiver ativo.`);
