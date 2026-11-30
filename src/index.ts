@@ -8,6 +8,7 @@ import { executarColeta } from "./jobs/coleta.js";
 import { criarLoggerConsole } from "./jobs/logger.js";
 import { executarResumo } from "./jobs/resumo.js";
 import { criarBot } from "./notificar/bot.js";
+import { fazerBackup } from "./store/backup.js";
 import { abrirBanco, criarRepositorio } from "./store/banco.js";
 
 async function iniciar(): Promise<void> {
@@ -50,6 +51,7 @@ async function iniciar(): Promise<void> {
   const agendador = iniciarAgendador({
     cronColeta: env.CRON_COLETA,
     cronResumo: env.CRON_RESUMO,
+    cronBackup: env.CRON_BACKUP,
     timezone: env.TZ,
     logger,
     aoColetar: () =>
@@ -67,6 +69,14 @@ async function iniciar(): Promise<void> {
         topicos,
         logger,
       }),
+    aoFazerBackup: async () => {
+      const { arquivo, removidos } = await fazerBackup(db, {
+        diretorio: env.BACKUP_DIR,
+        agora: new Date(),
+        manter: env.BACKUP_MANTER,
+      });
+      logger.info(`[backup] salvo em ${arquivo} (${removidos.length} antigo(s) removido(s))`);
+    },
   });
 
   let encerrando = false;

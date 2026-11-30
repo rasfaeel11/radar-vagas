@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CRON_BACKUP_PADRAO,
   CRON_COLETA_PADRAO,
   CRON_RESUMO_PADRAO,
   iniciarAgendador,
@@ -97,5 +98,42 @@ describe("iniciarAgendador", () => {
         logger,
       }),
     ).toThrow(/resumo/);
+
+    expect(() =>
+      iniciarAgendador({
+        cronBackup: "nada",
+        aoColetar: async () => {},
+        aoEnviarResumo: async () => {},
+        aoFazerBackup: async () => {},
+        logger,
+      }),
+    ).toThrow(/backup/);
+  });
+
+  it("só agenda backup quando aoFazerBackup é informado", async () => {
+    const { logger, errors } = criarLoggerMemoria();
+    const semBackup = iniciarAgendador({
+      aoColetar: async () => {},
+      aoEnviarResumo: async () => {},
+      logger,
+    });
+    agendadores.push(semBackup);
+    expect(semBackup.tarefas.backup).toBeUndefined();
+
+    const aoFazerBackup = vi.fn(async () => {
+      throw new Error("disco cheio");
+    });
+    const comBackup = iniciarAgendador({
+      aoColetar: async () => {},
+      aoEnviarResumo: async () => {},
+      aoFazerBackup,
+      logger,
+    });
+    agendadores.push(comBackup);
+
+    expect(comBackup.tarefas.backup?.getPattern()).toBe(CRON_BACKUP_PADRAO);
+    await expect(comBackup.executarBackupAgora()).resolves.toBeUndefined();
+    expect(aoFazerBackup).toHaveBeenCalledTimes(1);
+    expect(errors[0]?.mensagem).toContain("[backup]");
   });
 });

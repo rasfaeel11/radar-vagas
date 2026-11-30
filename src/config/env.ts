@@ -25,6 +25,9 @@ export const envSchema = z.object({
   TZ: z.string().trim().min(1).default("America/Recife"),
   CRON_RESUMO: z.string().trim().min(1).default("0 8 * * *"),
   CRON_COLETA: z.string().trim().min(1).default("0 */3 * * *"),
+  CRON_BACKUP: z.string().trim().min(1).default("30 3 * * *"),
+  BACKUP_DIR: z.string().trim().min(1).default("./data/backups"),
+  BACKUP_MANTER: inteiroEnv.pipe(z.number().int().min(1, "deve ser ≥ 1")).default(7),
 });
 
 export type Env = z.infer<typeof envSchema>;

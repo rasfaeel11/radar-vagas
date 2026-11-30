@@ -27,6 +27,9 @@ describe("validarEnv", () => {
       TZ: "America/Recife",
       CRON_RESUMO: "0 8 * * *",
       CRON_COLETA: "0 */3 * * *",
+      CRON_BACKUP: "30 3 * * *",
+      BACKUP_DIR: "./data/backups",
+      BACKUP_MANTER: 7,
     });
   });
 
@@ -63,5 +66,10 @@ describe("validarEnv", () => {
     expect(() => validarEnv(envValido({ TELEGRAM_TOPICO_DEV: "2.5" }))).toThrow(
       /TELEGRAM_TOPICO_DEV/,
     );
+  });
+
+  it("valida BACKUP_MANTER como inteiro ≥ 1", () => {
+    expect(validarEnv(envValido({ BACKUP_MANTER: "14" })).BACKUP_MANTER).toBe(14);
+    expect(() => validarEnv(envValido({ BACKUP_MANTER: "0" }))).toThrow(/BACKUP_MANTER/);
   });
 });
