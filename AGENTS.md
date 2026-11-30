@@ -51,7 +51,7 @@ src/
   fontes/      um adaptador por fonte (github.ts, greenhouse.ts, lever.ts)
   store/       SQLite (better-sqlite3): vagas, envios, acoes
   notificar/   bot do Telegram (resumo diário + botões)
-  jobs/        coleta agendada (node-cron) e envio do resumo
+  jobs/        coleta agendada (node-cron), resumo e ciclo (modo GitHub Actions)
 config/
   perfis.json      perfis "dev" e "suporte"
   empresas.json    empresas do Greenhouse e do Lever (preenchido à mão)
@@ -189,7 +189,7 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 
 ### Fase 7 — Deploy e operação
 
-- [ ] Escolher onde rodar (VPS, Raspberry, Fly.io, etc.) — opções e Dockerfile em `docs/deploy.md`; a escolha é do autor
+- [x] Escolher onde rodar: **GitHub Actions** (`ciclo.yml` a cada 15 min, banco criptografado no branch `dados`); modo servidor 24h segue disponível (`docs/deploy.md`)
 - [x] Backup do SQLite (diário via `CRON_BACKUP`, rotação, `npm run backup`)
 - [x] Documentar setup do bot e do grupo com Tópicos no README
 

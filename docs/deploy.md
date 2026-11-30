@@ -1,12 +1,72 @@
 # Deploy e operação
 
-O radar-vagas é um processo único e de longa duração: o bot do Telegram fica em _long polling_ e o `node-cron` dispara coleta, resumo e backup. Não precisa de porta aberta nem de domínio. Precisa de:
+Há dois jeitos de rodar. **Escolhido: GitHub Actions** (grátis, sem servidor, funciona igual de qualquer computador).
+
+| Modo                        | Como roda                                                            | Botões Apliquei/Descartar  |
+| --------------------------- | -------------------------------------------------------------------- | -------------------------- |
+| **GitHub Actions** (padrão) | `npm run ciclo` a cada 15 min; banco criptografado no branch `dados` | registrados em até ~15 min |
+| Servidor 24h (VPS, Pi, Fly) | `npm start`: long polling + `node-cron`; banco em disco              | na hora                    |
+
+**Nunca rode os dois ao mesmo tempo com o mesmo bot**: eles disputam as atualizações do Telegram e cada um teria um banco diferente.
+
+## Modo GitHub Actions (recomendado)
+
+O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) roda a cada 15 min:
+
+1. baixa e decifra o banco do branch `dados` (`node dist/dados.js baixar`);
+2. processa cliques e `/semana` pendentes no Telegram;
+3. coleta se passaram `INTERVALO_COLETA_HORAS` (padrão 3h) desde a última;
+4. envia o resumo se já passou de `HORA_RESUMO` (padrão 8h, America/Recife) e ele ainda não saiu hoje;
+5. cifra e salva o banco de volta no branch `dados` (um commit só, sem histórico, com 7 backups rotativos, um por dia da semana).
+
+Como as decisões usam o estado salvo no banco, atrasos do agendador do GitHub (comuns, de 5 a 30 min) não fazem perder coleta nem resumo.
+
+### Configurar (uma vez, em qualquer computador)
+
+Pré-requisitos: [GitHub CLI](https://cli.github.com) logado (`gh auth login`) e o `.env` preenchido (veja o README).
+
+```bash
+npm ci
+npm run configurar:actions
+```
+
+O script gera a `DB_CHAVE` (senha do banco) e salva no `.env`, envia os segredos do Telegram e a chave para o repositório e liga o workflow (`CICLO_ATIVO=true`). Os valores vão pelo stdin do `gh`; nada aparece na tela. Para ler as issues do GitHub o workflow usa o `GITHUB_TOKEN` automático do Actions, sem token pessoal.
+
+Testar na hora:
+
+```bash
+gh workflow run ciclo.yml -f forcar=resumo
+gh run watch
+```
+
+`forcar` aceita `nada`, `coleta`, `resumo` ou `tudo`. Também dá para disparar pela aba **Actions → ciclo → Run workflow**.
+
+### Segurança dos dados
+
+O repositório é público, então o banco (que tem o que você aplicou/descartou) vai **criptografado** (AES-256-GCM, chave derivada por scrypt). Sem a `DB_CHAVE`, o branch `dados` é ilegível. Guarde a chave: ela fica no seu `.env` e no segredo do GitHub. Se perder, o banco antigo não abre mais (gere outra e o próximo ciclo começa do zero).
+
+### Ver o banco no seu computador
+
+```bash
+npm run build
+npm run dados:baixar -- --forcar
+```
+
+Abra o `data/radar.db` com qualquer cliente SQLite. É uma cópia: o que você mudar localmente **não** volta para o GitHub.
+
+### Pausar, retomar e limites
+
+- Pausar: `gh variable set CICLO_ATIVO --body false` (retomar: `true`).
+- O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade. O próprio workflow se reativa a cada execução, mas se aparecer desativado na aba Actions, clique em **Enable workflow**.
+- Falhas (ex.: Telegram fora do ar) deixam a execução vermelha e o GitHub avisa por e-mail. Até `normalizar` e `pontuar` serem implementados, a coleta é pulada com um aviso (não falha).
+
+## Modo servidor 24h
+
+Precisa de:
 
 - Node.js 22+ (ou Docker)
 - Disco persistente para o SQLite (`data/`)
 - Saída para a internet (GitHub, Greenhouse, Lever, Telegram)
-
-## Onde rodar
 
 | Opção                             | Custo        | Prós                                           | Contras                                                 |
 | --------------------------------- | ------------ | ---------------------------------------------- | ------------------------------------------------------- |
@@ -14,9 +74,9 @@ O radar-vagas é um processo único e de longa duração: o bot do Telegram fica
 | Raspberry Pi em casa (64-bit)     | Só energia   | Grátis depois de comprar, dados ficam com você | Depende da internet/energia de casa; cartão SD desgasta |
 | Fly.io (máquina + volume)         | Baixo, varia | Deploy com `fly deploy`, volume persistente    | Precisa configurar volume; 1 máquina só (SQLite local)  |
 
-Qualquer uma serve: o consumo é mínimo. **Só rode uma instância por vez**, já que o long polling do Telegram e o SQLite local não suportam duas.
+Para migrar do Actions para um servidor: `gh variable set CICLO_ATIVO --body false`, `npm run dados:baixar` no servidor e `npm start`.
 
-## Opção A: Docker (VPS, Raspberry, Fly.io)
+### Opção A: Docker (VPS, Raspberry, Fly.io)
 
 ```bash
 git clone https://github.com/rasfaeel11/radar-vagas.git && cd radar-vagas
@@ -31,7 +91,7 @@ A imagem define `DB_PATH=/app/data/radar.db` e `BACKUP_DIR=/app/data/backups`; o
 
 No Fly.io: crie um volume (`fly volumes create dados --size 1`), monte-o em `/app/data` no `fly.toml` (`[mounts] source = "dados", destination = "/app/data"`), defina os segredos com `fly secrets set TELEGRAM_BOT_TOKEN=...` e mantenha `min_machines_running = 1` sem serviço HTTP.
 
-## Opção B: Node direto + systemd (VPS ou Raspberry)
+### Opção B: Node direto + systemd (VPS ou Raspberry)
 
 ```bash
 npm ci && npm run build
@@ -63,7 +123,7 @@ journalctl -u radar-vagas -f
 
 O `.env` é lido do `WorkingDirectory`. O app trata `SIGTERM` (para os jobs, o bot e fecha o banco).
 
-## Backup do SQLite
+### Backup do SQLite (modo servidor)
 
 - **Automático**: todo dia às 3h30 (`CRON_BACKUP`) o app grava uma cópia consistente em `BACKUP_DIR` (padrão `./data/backups`) usando a API online do SQLite, segura com o app rodando e com WAL. Mantém os `BACKUP_MANTER` mais recentes (padrão 7).
 - **Manual**: `npm run backup` (depois de `npm run build`), ou `docker exec radar-vagas node dist/backup.js`.
@@ -71,7 +131,7 @@ O `.env` é lido do `WorkingDirectory`. O app trata `SIGTERM` (para os jobs, o b
 
 **Restaurar**: pare o app, substitua `data/radar.db` pelo backup desejado, apague `radar.db-wal` e `radar.db-shm` se existirem e suba de novo.
 
-## Atualizar
+### Atualizar
 
 ```bash
 git pull

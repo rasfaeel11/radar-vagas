@@ -66,15 +66,24 @@ O bot ignora qualquer chat e usuário diferentes dos configurados.
 
 ## Rodando
 
+O bot roda **no GitHub Actions** (grátis, sem servidor): a cada 15 min ele processa os cliques do Telegram, coleta a cada 3h e manda o resumo às 8h. O banco fica criptografado no branch `dados`. Configure uma vez:
+
 ```bash
-npm run dev      # desenvolvimento (tsx watch)
-npm run build && npm start   # produção
-npm run backup   # backup manual do SQLite (após o build)
+npm run configurar:actions                    # precisa do gh logado e do .env preenchido
+gh workflow run ciclo.yml -f forcar=resumo    # teste
 ```
 
-Por padrão (fuso `America/Recife`): coleta a cada 3h, resumo às 8h, backup às 3h30. Tudo ajustável no `.env` (`CRON_COLETA`, `CRON_RESUMO`, `CRON_BACKUP`).
+Detalhes, segurança e o modo alternativo com servidor 24h (`npm start`, Docker, systemd) em [docs/deploy.md](./docs/deploy.md).
 
-Para colocar num servidor (Docker, systemd, Raspberry, Fly.io) e cuidar dos backups, veja [docs/deploy.md](./docs/deploy.md).
+## Usando em dois computadores (trabalho e casa)
+
+Como o bot roda no GitHub, nenhum computador precisa ficar ligado. Os PCs servem só para programar e consultar os dados.
+
+1. **Primeira vez em cada PC**: `git clone` e `npm ci` (Node 22, veja `.nvmrc`).
+2. **Copie o `.env`** do primeiro PC para o outro por um canal privado (gerenciador de senhas, pendrive). Ele não vai para o git, e sem a `DB_CHAVE` dele o outro PC não abre o banco.
+3. **Ao começar num PC**: `git pull`. **Ao sair**: commit e `git push`.
+4. **Ver os dados**: `npm run build && npm run dados:baixar -- --forcar` baixa o banco mais recente.
+5. **Não rode `npm start` nem `npm run dev` com o bot de verdade**: eles disputam as mensagens com o Actions. Para testar o bot localmente, crie um segundo bot no BotFather e use o token dele num `.env` à parte.
 
 ## Desenvolvimento
 
