@@ -145,6 +145,12 @@ export function criarRepositorio(db: Database.Database): RepositorioVagas {
     GROUP BY v.fonte
   `);
 
+  const stmtLerEstado = db.prepare(`SELECT valor FROM estado WHERE chave = ?`);
+  const stmtGravarEstado = db.prepare(`
+    INSERT INTO estado (chave, valor) VALUES (?, ?)
+    ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor
+  `);
+
   const inserirLote = db.transaction(
     (entradas: readonly VagaParaSalvar[], coletadaEmIso: string): number => {
       let inseridas = 0;
@@ -236,6 +242,15 @@ export function criarRepositorio(db: Database.Database): RepositorioVagas {
       }
 
       return [...mapa.values()].sort((a, b) => a.fonte.localeCompare(b.fonte));
+    },
+
+    lerEstado(chave) {
+      const linha = stmtLerEstado.get(chave) as { valor: string } | undefined;
+      return linha?.valor ?? null;
+    },
+
+    gravarEstado(chave, valor) {
+      stmtGravarEstado.run(chave, valor);
     },
 
     fechar() {

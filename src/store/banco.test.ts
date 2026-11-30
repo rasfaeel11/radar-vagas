@@ -169,4 +169,11 @@ describe("RepositorioVagas (SQLite)", () => {
       { fonte: "lever", recebidas: 1, aplicadas: 1, descartadas: 0 },
     ]);
   });
+
+  it("lê e grava estado chave/valor com sobrescrita", () => {
+    expect(repo.lerEstado("telegram_offset")).toBeNull();
+    repo.gravarEstado("telegram_offset", "10");
+    repo.gravarEstado("telegram_offset", "11");
+    expect(repo.lerEstado("telegram_offset")).toBe("11");
+  });
 });

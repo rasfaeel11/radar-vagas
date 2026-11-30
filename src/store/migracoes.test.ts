@@ -3,16 +3,22 @@ import { describe, expect, it } from "vitest";
 import { aplicarMigracoes } from "./migracoes.js";
 
 describe("aplicarMigracoes", () => {
-  it("cria tabelas vagas, envios, acoes e migracoes de forma idempotente", () => {
+  it("cria tabelas vagas, envios, acoes, estado e migracoes de forma idempotente", () => {
     const db = new Database(":memory:");
     try {
       const primeira = aplicarMigracoes(db, new Date("2026-11-19T08:00:00Z"));
-      expect(primeira).toBe(1);
+      expect(primeira).toBe(2);
 
       const tabelas = db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
         .all() as Array<{ name: string }>;
-      expect(tabelas.map((t) => t.name)).toEqual(["acoes", "envios", "migracoes", "vagas"]);
+      expect(tabelas.map((t) => t.name)).toEqual([
+        "acoes",
+        "envios",
+        "estado",
+        "migracoes",
+        "vagas",
+      ]);
 
       // Chamar novamente não aplica nada
       const segunda = aplicarMigracoes(db, new Date("2026-11-19T09:00:00Z"));

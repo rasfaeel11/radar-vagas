@@ -46,5 +46,8 @@ export interface RepositorioVagas {
   registrarEnvio(vagaId: string, perfil: string, enviadoEm: Date, messageId?: number): void;
   registrarAcao(vagaId: string, acao: TipoAcao, data: Date): void;
   resumoSemana(desde: Date): ResumoPorFonte[];
+  /** Chave/valor para estado de execução (offset do Telegram, última coleta etc.). */
+  lerEstado(chave: string): string | null;
+  gravarEstado(chave: string, valor: string): void;
   fechar(): void;
 }

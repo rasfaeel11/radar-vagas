@@ -60,6 +60,16 @@ const MIGRACOES: readonly Migracao[] = [
       CREATE INDEX idx_acoes_data ON acoes (data);
     `,
   },
+  {
+    versao: 2,
+    nome: "estado",
+    sql: `
+      CREATE TABLE estado (
+        chave TEXT PRIMARY KEY,
+        valor TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 /**
