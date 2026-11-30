@@ -28,6 +28,9 @@ export const envSchema = z.object({
   CRON_BACKUP: z.string().trim().min(1).default("30 3 * * *"),
   BACKUP_DIR: z.string().trim().min(1).default("./data/backups"),
   BACKUP_MANTER: inteiroEnv.pipe(z.number().int().min(1, "deve ser ≥ 1")).default(7),
+  // Modo ciclo (GitHub Actions)
+  HORA_RESUMO: inteiroEnv.pipe(z.number().int().min(0).max(23)).default(8),
+  INTERVALO_COLETA_HORAS: inteiroEnv.pipe(z.number().int().min(1).max(24)).default(3),
 });
 
 export type Env = z.infer<typeof envSchema>;

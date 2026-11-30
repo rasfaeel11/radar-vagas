@@ -30,6 +30,8 @@ describe("validarEnv", () => {
       CRON_BACKUP: "30 3 * * *",
       BACKUP_DIR: "./data/backups",
       BACKUP_MANTER: 7,
+      HORA_RESUMO: 8,
+      INTERVALO_COLETA_HORAS: 3,
     });
   });
 

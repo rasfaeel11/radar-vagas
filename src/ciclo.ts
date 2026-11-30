@@ -1,0 +1,92 @@
+/**
+ * Entrypoint do modo ciclo (GitHub Actions): uma execução curta que processa
+ * cliques/comandos pendentes do Telegram, coleta se já deu a hora e envia o
+ * resumo diário se ainda não saiu hoje. Veja `src/jobs/ciclo.ts`.
+ *
+ * Não rode junto com `npm start`: os dois disputam as atualizações do bot.
+ */
+import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquivos.js";
+import { carregarArquivoEnv, validarEnv } from "./config/env.js";
+import { IMPLEMENTADO as NORMALIZAR_IMPLEMENTADO } from "./core/normalizar.js";
+import { IMPLEMENTADO as PONTUAR_IMPLEMENTADO } from "./core/pontuar.js";
+import { criarFontesPadrao } from "./fontes/coletar.js";
+import { executarCiclo, type Forcar } from "./jobs/ciclo.js";
+import { executarColeta } from "./jobs/coleta.js";
+import { criarLoggerConsole } from "./jobs/logger.js";
+import { executarResumo } from "./jobs/resumo.js";
+import { criarBot } from "./notificar/bot.js";
+import { abrirBanco, criarRepositorio } from "./store/banco.js";
+
+const VALORES_FORCAR: readonly Forcar[] = ["coleta", "resumo", "tudo", "nada"];
+
+async function main(): Promise<number> {
+  const logger = criarLoggerConsole();
+  carregarArquivoEnv();
+  const env = validarEnv();
+
+  const forcarBruto = process.env.FORCAR?.trim() || "nada";
+  const forcar = (VALORES_FORCAR as readonly string[]).includes(forcarBruto)
+    ? (forcarBruto as Forcar)
+    : "nada";
+
+  const perfis = carregarPerfis();
+  const empresas = carregarEmpresas();
+  const repos = carregarRepos();
+
+  const repo = criarRepositorio(abrirBanco(env.DB_PATH));
+  try {
+    const fontes = criarFontesPadrao({
+      repos: repos.github,
+      empresas,
+      tokenGithub: env.GITHUB_TOKEN,
+    });
+    const bot = criarBot({
+      token: env.TELEGRAM_BOT_TOKEN,
+      chatId: env.TELEGRAM_CHAT_ID,
+      userId: env.TELEGRAM_USER_ID,
+      repo,
+    });
+
+    const resultado = await executarCiclo({
+      bot,
+      repo,
+      logger,
+      forcar,
+      config: {
+        intervaloColetaHoras: env.INTERVALO_COLETA_HORAS,
+        horaResumo: env.HORA_RESUMO,
+        timezone: env.TZ,
+      },
+      coletar: async () => {
+        if (!NORMALIZAR_IMPLEMENTADO || !PONTUAR_IMPLEMENTADO) {
+          logger.warn(
+            "[ciclo] coleta pulada: normalizar e/ou pontuar ainda não implementados (regra de estudo)",
+          );
+          return;
+        }
+        await executarColeta({ fontes, perfis, repo, logger });
+      },
+      resumir: () =>
+        executarResumo({
+          bot,
+          repo,
+          chatId: env.TELEGRAM_CHAT_ID,
+          topicos: { dev: env.TELEGRAM_TOPICO_DEV, suporte: env.TELEGRAM_TOPICO_SUPORTE },
+          logger,
+        }),
+    });
+
+    return resultado.erros.length > 0 ? 1 : 0;
+  } finally {
+    repo.fechar();
+  }
+}
+
+main()
+  .then((codigo) => {
+    process.exitCode = codigo;
+  })
+  .catch((erro: unknown) => {
+    criarLoggerConsole().error("[ciclo] falha fatal", erro);
+    process.exitCode = 1;
+  });
