@@ -189,9 +189,9 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 
 ### Fase 7 — Deploy e operação
 
-- [ ] Escolher onde rodar (VPS, Raspberry, Fly.io, etc.)
-- [ ] Backup do SQLite
-- [ ] Documentar setup do bot e do grupo com Tópicos no README
+- [ ] Escolher onde rodar (VPS, Raspberry, Fly.io, etc.) — opções e Dockerfile em `docs/deploy.md`; a escolha é do autor
+- [x] Backup do SQLite (diário via `CRON_BACKUP`, rotação, `npm run backup`)
+- [x] Documentar setup do bot e do grupo com Tópicos no README
 
 ### Depois do MVP (ideias, não fazer agora)
 
