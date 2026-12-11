@@ -102,6 +102,8 @@ Mesma **empresa** + **título normalizado** (minúsculas, sem acento, sem "vaga 
 | Presencial fora de `locaisPresencialAceito` | descartada                                       |
 | Termo eliminatório só na descrição          | −25 (não elimina: "não exigimos 3 anos" é comum) |
 
+Local de Recife e presencial: quando a vaga não tem `local` (comum nas issues do GitHub), a cidade é procurada no **título original**, inclusive na tag `[Recife - Híbrido]`.
+
 A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja **≥ 40**. Pontuar deve devolver também os **motivos** (lista legível de por que ganhou/perdeu pontos).
 
 ### Resumo por e-mail

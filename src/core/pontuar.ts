@@ -6,6 +6,7 @@
  * - cada termo de stackOk → +5, máx. +15
  * - nível dentro de niveis → +15
  * - remoto → +15 · híbrido em local aceito → +10 · presencial fora dos locais aceitos → descartada
+ *   (sem `local`, a cidade é procurada no título: "[Recife - Híbrido] Dev Júnior")
  * - termo eliminatório só na descrição/labels → −25 (uma vez, não elimina)
  *
  * Termos casam como palavra/expressão inteira, comparando textos normalizados.
@@ -43,7 +44,9 @@ export function pontuar(vaga: Vaga, perfil: Perfil): ResultadoPontuacao {
     return descartar(`eliminatório no título: ${eliminatorioNoTitulo}`);
   }
 
-  const local = vaga.local === null ? "" : normalizarTexto(vaga.local);
+  // Sem local estruturado (comum nas issues do GitHub), a cidade costuma estar no título,
+  // muitas vezes numa tag "[Recife - Híbrido]" que o título normalizado não tem.
+  const local = normalizarTexto(vaga.local ?? vaga.titulo);
   const noLocalAceito = normalizarTermos(perfil.locaisPresencialAceito).some((t) =>
     contemTermo(local, t),
   );
@@ -83,7 +86,7 @@ export function pontuar(vaga: Vaga, perfil: Perfil): ResultadoPontuacao {
     noLocalAceito &&
     perfil.modalidades.includes("hibrido")
   ) {
-    somar(PONTOS_HIBRIDO_LOCAL, `híbrido em ${vaga.local ?? ""}`.trim());
+    somar(PONTOS_HIBRIDO_LOCAL, `híbrido em ${vaga.local ?? "local aceito (pelo título)"}`);
   }
 
   const eliminatoriosNoResto = termosEncontrados(resto, eliminatorios);

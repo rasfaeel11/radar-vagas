@@ -97,10 +97,10 @@ describe("pontuar", () => {
         nivel: "senior",
         modalidade: "remoto",
       });
-      // remoto +15, eliminatório "senior" fora do título −25
+      // título "engineer" +20, remoto +15, eliminatório "senior" fora do título −25
       const r = pontuar(v, dev);
       expect(r.descartada).toBe(false);
-      expect(r.score).toBe(-10);
+      expect(r.score).toBe(10);
     });
   });
 
@@ -155,7 +155,7 @@ describe("pontuar", () => {
     });
 
     it('termo casa como palavra inteira: "dev" não casa com "devops"', () => {
-      expect(pontuar(vaga({ titulo: "devops engineer" }), dev).score).toBe(0);
+      expect(pontuar(vaga({ titulo: "analista devops" }), dev).score).toBe(0);
     });
   });
 
@@ -235,6 +235,39 @@ describe("pontuar", () => {
       ).toBe(true);
       expect(pontuar(vaga({ modalidade: "presencial", local: null }), dev).descartada).toBe(true);
     });
+
+    it("sem local, procura a cidade no título", () => {
+      expect(
+        pontuar(vaga({ titulo: "[recife - hibrido] analista", modalidade: "hibrido" }), dev).score,
+      ).toBe(10);
+      expect(
+        pontuar(vaga({ titulo: "analista - recife", modalidade: "presencial" }), dev),
+      ).toMatchObject({ score: 0, descartada: false });
+      // local preenchido manda, mesmo se o título citar outra cidade
+      expect(
+        pontuar(
+          vaga({ titulo: "analista (recife)", modalidade: "presencial", local: "São Paulo" }),
+          dev,
+        ).descartada,
+      ).toBe(true);
+    });
+  });
+
+  it("[Recife - Híbrido] AI Engineer Jr. · Python → 55 no perfil dev", () => {
+    const v = {
+      ...vaga({
+        titulo: "[Recife - Híbrido] AI Engineer Jr. · Python & AI Agents na hsnlabs",
+        descricao: "construir agentes de ia com python e sql.",
+        nivel: "junior",
+        modalidade: "hibrido",
+      }),
+      // como normalizarTitulo devolve: sem a tag entre colchetes
+      tituloNormalizado: "ai engineer jr. · python & ai agents na hsnlabs",
+    };
+    // título "engineer" +20, stack ok python e sql +10, júnior +15, híbrido em Recife (título) +10
+    const r = pontuar(v, dev);
+    expect(r).toMatchObject({ score: 55, descartada: false });
+    expect(r.motivos).toContain("híbrido em local aceito (pelo título) (+10)");
   });
 
   it("perfil suporte: Analista de Suporte N1 → 85 em suporte e 40 em dev", () => {

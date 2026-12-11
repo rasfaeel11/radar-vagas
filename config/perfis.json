@@ -1,6 +1,18 @@
 {
   "dev": {
-    "titulosBons": ["desenvolvedor", "developer", "dev", "backend", "fullstack", "full stack"],
+    "titulosBons": [
+      "desenvolvedor",
+      "developer",
+      "dev",
+      "backend",
+      "fullstack",
+      "full stack",
+      "engineer",
+      "engenheiro",
+      "engenharia",
+      "software",
+      "programador"
+    ],
     "stackForte": ["typescript", "node", "react", "postgres", "react native"],
     "stackOk": ["python", "sql", "rust", "javascript"],
     "eliminatorios": [
