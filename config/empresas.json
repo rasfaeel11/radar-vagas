@@ -1,4 +1,21 @@
 {
-  "greenhouse": [{ "slug": "wildlifestudios", "nome": "Wildlife Studios" }],
-  "lever": [{ "slug": "neon", "nome": "Neon" }]
+  "greenhouse": [
+    { "slug": "wildlifestudios", "nome": "Wildlife Studios" },
+    { "slug": "c6bank", "nome": "C6 Bank" },
+    { "slug": "ebanx", "nome": "EBANX" },
+    { "slug": "getnet", "nome": "Getnet" },
+    { "slug": "gympass", "nome": "Wellhub" },
+    { "slug": "inter", "nome": "Inter" },
+    { "slug": "jusbrasil", "nome": "Jusbrasil" },
+    { "slug": "quintoandar", "nome": "QuintoAndar" },
+    { "slug": "rdstation", "nome": "RD Station" },
+    { "slug": "stone", "nome": "Stone" },
+    { "slug": "vtex", "nome": "VTEX" },
+    { "slug": "xpinc", "nome": "XP Inc." }
+  ],
+  "lever": [
+    { "slug": "neon", "nome": "Neon" },
+    { "slug": "swile", "nome": "Swile" }
+  ],
+  "pandape": [{ "slug": "drumattos", "nome": "Grupo Drumattos" }]
 }
