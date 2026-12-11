@@ -5,7 +5,7 @@ import { criarLoggerConsole, type Logger } from "./logger.js";
 /**
  * Modo "ciclo": em vez de um processo 24h (long polling + node-cron), uma execução
  * curta e periódica (ex.: GitHub Actions a cada 15 min) que:
- * 1. processa os cliques e comandos pendentes no Telegram;
+ * 1. processa os cliques e comandos pendentes no Telegram (se configurado);
  * 2. coleta, se já passou o intervalo desde a última coleta;
  * 3. envia o resumo, se já passou da hora do resumo e ele ainda não saiu hoje;
  * 4. sincroniza a fila do Claude Duet (se configurada): importa as candidaturas
@@ -123,7 +123,8 @@ export async function processarAtualizacoes(
 }
 
 export interface OpcoesCiclo {
-  bot: Bot;
+  /** Bot do Telegram; omitido quando o aviso é só por e-mail. */
+  bot?: Bot;
   repo: RepositorioVagas;
   config: ConfigCiclo;
   coletar: () => Promise<unknown>;
@@ -151,14 +152,16 @@ export async function executarCiclo(opcoes: OpcoesCiclo): Promise<ResultadoCiclo
   const erros: string[] = [];
 
   let atualizacoes: ResultadoAtualizacoes | null = null;
-  try {
-    atualizacoes = await processarAtualizacoes(opcoes.bot, repo, logger);
-    logger.info(
-      `[ciclo] telegram: ${atualizacoes.processadas} atualização(ões), ${atualizacoes.falhas} falha(s)`,
-    );
-  } catch (erro) {
-    erros.push("telegram");
-    logger.error("[ciclo] falha ao buscar atualizações do Telegram", erro);
+  if (opcoes.bot) {
+    try {
+      atualizacoes = await processarAtualizacoes(opcoes.bot, repo, logger);
+      logger.info(
+        `[ciclo] telegram: ${atualizacoes.processadas} atualização(ões), ${atualizacoes.falhas} falha(s)`,
+      );
+    } catch (erro) {
+      erros.push("telegram");
+      logger.error("[ciclo] falha ao buscar atualizações do Telegram", erro);
+    }
   }
 
   const decisao = decidirTarefas(

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Vaga } from "../core/tipos.js";
+import type { EnviadorEmail, MensagemEmail } from "../notificar/email.js";
 import { criarBot } from "../notificar/bot.js";
 import { abrirBanco, criarRepositorio } from "../store/banco.js";
 import type { RepositorioVagas } from "../store/tipos.js";
@@ -84,10 +85,8 @@ describe("executarResumo", () => {
     };
 
     const resultado = await executarResumo({
-      bot,
       repo,
-      chatId: CHAT_ID,
-      topicos: { dev: 2, suporte: 3 },
+      telegram: { bot, chatId: CHAT_ID, topicos: { dev: 2, suporte: 3 } },
       agora: AGORA,
       logger,
     });
@@ -104,5 +103,73 @@ describe("executarResumo", () => {
           i.includes("dev=1, suporte=1"),
       ),
     ).toBe(true);
+  });
+
+  function enviadorFalso() {
+    const enviados: (MensagemEmail & { para: string })[] = [];
+    const enviador: EnviadorEmail = {
+      enviar: async (m) => {
+        enviados.push(m);
+      },
+    };
+    return { enviador, enviados };
+  }
+
+  const loggerMudo: Logger = { info: () => {}, warn: () => {}, error: () => {} };
+
+  it("só e-mail: manda um e-mail com as vagas e registra os envios", async () => {
+    repo.salvarVagas(
+      [
+        { vaga: criarVaga("v1"), perfil: "dev", score: 80, motivos: ["remoto (+15)"] },
+        { vaga: criarVaga("v2"), perfil: "suporte", score: 60, motivos: ["sql (+10)"] },
+      ],
+      new Date("2026-11-19T09:00:00.000Z"),
+    );
+    const { enviador, enviados } = enviadorFalso();
+
+    const resultado = await executarResumo({
+      repo,
+      email: { enviador, para: "rafael@example.com", perfis: ["dev", "suporte"] },
+      agora: AGORA,
+      logger: loggerMudo,
+    });
+
+    expect(resultado).toMatchObject({
+      totalEnviados: 2,
+      enviadosPorPerfil: { dev: 1, suporte: 1 },
+      emailEnviado: true,
+    });
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]?.para).toBe("rafael@example.com");
+    expect(enviados[0]?.assunto).toContain("2 vagas novas");
+
+    // registrou: no dia seguinte as mesmas vagas não voltam
+    const deNovo = await executarResumo({
+      repo,
+      email: { enviador, para: "rafael@example.com", perfis: ["dev", "suporte"] },
+      agora: AGORA,
+      logger: loggerMudo,
+    });
+    expect(deNovo.emailEnviado).toBe(false);
+    expect(enviados).toHaveLength(1);
+  });
+
+  it("sem vaga nova não manda e-mail", async () => {
+    const { enviador, enviados } = enviadorFalso();
+    const resultado = await executarResumo({
+      repo,
+      email: { enviador, para: "rafael@example.com", perfis: ["dev"] },
+      agora: AGORA,
+      logger: loggerMudo,
+    });
+    expect(resultado.emailEnviado).toBe(false);
+    expect(resultado.totalEnviados).toBe(0);
+    expect(enviados).toHaveLength(0);
+  });
+
+  it("falha se não houver nenhum destino", async () => {
+    await expect(executarResumo({ repo, agora: AGORA, logger: loggerMudo })).rejects.toThrow(
+      /sem destino/,
+    );
   });
 });

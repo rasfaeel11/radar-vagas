@@ -2,10 +2,12 @@
 
 Há dois jeitos de rodar. **Escolhido: GitHub Actions** (grátis, sem servidor, funciona igual de qualquer computador).
 
-| Modo                        | Como roda                                                            | Botões Apliquei/Descartar  |
-| --------------------------- | -------------------------------------------------------------------- | -------------------------- |
-| **GitHub Actions** (padrão) | `npm run ciclo` a cada 15 min; banco criptografado no branch `dados` | registrados em até ~15 min |
-| Servidor 24h (VPS, Pi, Fly) | `npm start`: long polling + `node-cron`; banco em disco              | na hora                    |
+| Modo                        | Como roda                                                            | Botões Apliquei/Descartar (Telegram) |
+| --------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
+| **GitHub Actions** (padrão) | `npm run ciclo` a cada 15 min; banco criptografado no branch `dados` | registrados em até ~15 min           |
+| Servidor 24h (VPS, Pi, Fly) | `npm start`: long polling + `node-cron`; banco em disco              | na hora                              |
+
+O modo servidor precisa do Telegram; o resumo por e-mail é só no modo GitHub Actions.
 
 **Nunca rode os dois ao mesmo tempo com o mesmo bot**: eles disputam as atualizações do Telegram e cada um teria um banco diferente.
 
@@ -14,9 +16,9 @@ Há dois jeitos de rodar. **Escolhido: GitHub Actions** (grátis, sem servidor, 
 O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) roda a cada 15 min:
 
 1. baixa e decifra o banco do branch `dados` (`node dist/dados.js baixar`);
-2. processa cliques e `/semana` pendentes no Telegram;
+2. processa cliques e `/semana` pendentes no Telegram (só se o Telegram estiver configurado);
 3. coleta se passaram `INTERVALO_COLETA_HORAS` (padrão 3h) desde a última;
-4. envia o resumo se já passou de `HORA_RESUMO` (padrão 8h, America/Recife) e ele ainda não saiu hoje;
+4. envia o resumo (e-mail e/ou Telegram) se já passou de `HORA_RESUMO` (padrão 8h, America/Recife) e ele ainda não saiu hoje;
 5. cifra e salva o banco de volta no branch `dados` (um commit só, sem histórico, com 7 backups rotativos, um por dia da semana).
 
 Como as decisões usam o estado salvo no banco, atrasos do agendador do GitHub (comuns, de 5 a 30 min) não fazem perder coleta nem resumo.
@@ -30,12 +32,12 @@ npm ci
 npm run configurar:actions
 ```
 
-O script gera a `DB_CHAVE` (senha do banco) e salva no `.env`, envia os segredos do Telegram e a chave para o repositório e liga o workflow (`CICLO_ATIVO=true`). Os valores vão pelo stdin do `gh`; nada aparece na tela. Para ler as issues do GitHub o workflow usa o `GITHUB_TOKEN` automático do Actions, sem token pessoal.
+O script gera a `DB_CHAVE` (senha do banco) e salva no `.env`, envia a chave e os segredos do aviso (`SMTP_*`/`EMAIL_PARA` e/ou `TELEGRAM_*`) para o repositório e liga o workflow (`CICLO_ATIVO=true`). Os valores vão pelo stdin do `gh`; nada aparece na tela. Para ler as issues do GitHub o workflow usa o `GITHUB_TOKEN` automático do Actions, sem token pessoal.
 
 Testar na hora:
 
 ```bash
-gh workflow run ciclo.yml -f forcar=resumo
+gh workflow run ciclo.yml -f forcar=tudo
 gh run watch
 ```
 
@@ -58,7 +60,7 @@ Abra o `data/radar.db` com qualquer cliente SQLite. É uma cópia: o que você m
 
 - Pausar: `gh variable set CICLO_ATIVO --body false` (retomar: `true`).
 - O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade. O próprio workflow se reativa a cada execução, mas se aparecer desativado na aba Actions, clique em **Enable workflow**.
-- Falhas (ex.: Telegram fora do ar) deixam a execução vermelha e o GitHub avisa por e-mail. Até `normalizar` e `pontuar` serem implementados, a coleta é pulada com um aviso (não falha).
+- Falhas (ex.: senha de app errada, Telegram fora do ar) deixam a execução vermelha e o GitHub avisa por e-mail. Se o resumo falhar, o próximo ciclo tenta de novo.
 
 ## Modo servidor 24h
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validarEnv } from "./env.js";
+import { configEmail, configTelegram, validarEnv } from "./env.js";
 
 function envValido(parcial: Record<string, string | undefined> = {}) {
   return {
@@ -30,6 +30,8 @@ describe("validarEnv", () => {
       CRON_BACKUP: "30 3 * * *",
       BACKUP_DIR: "./data/backups",
       BACKUP_MANTER: 7,
+      SMTP_HOST: "smtp.gmail.com",
+      SMTP_PORTA: 465,
       HORA_RESUMO: 8,
       INTERVALO_COLETA_HORAS: 3,
       FILA_TAMANHO: 20,
@@ -57,8 +59,10 @@ describe("validarEnv", () => {
     expect(env.CRON_COLETA).toBe("0 */6 * * *");
   });
 
-  it("rejeita TELEGRAM_BOT_TOKEN ausente ou vazio", () => {
-    expect(() => validarEnv(envValido({ TELEGRAM_BOT_TOKEN: "" }))).toThrow(/TELEGRAM_BOT_TOKEN/);
+  it("rejeita Telegram pela metade (sem o token)", () => {
+    expect(() => validarEnv(envValido({ TELEGRAM_BOT_TOKEN: "" }))).toThrow(
+      /TELEGRAM_BOT_TOKEN: falta preencher/,
+    );
     expect(() => validarEnv(envValido({ TELEGRAM_BOT_TOKEN: undefined }))).toThrow(
       /TELEGRAM_BOT_TOKEN/,
     );
@@ -93,5 +97,61 @@ describe("validarEnv", () => {
     expect(() =>
       validarEnv(envValido({ FILA_REPO: "https://github.com/rafael/radar-fila" })),
     ).toThrow(/FILA_REPO/);
+  });
+
+  const SEM_TELEGRAM = {
+    TELEGRAM_BOT_TOKEN: undefined,
+    TELEGRAM_CHAT_ID: undefined,
+    TELEGRAM_USER_ID: undefined,
+    TELEGRAM_TOPICO_DEV: undefined,
+    TELEGRAM_TOPICO_SUPORTE: undefined,
+  };
+
+  it("aceita só e-mail (sem Telegram) e usa o próprio usuário como destinatário", () => {
+    const env = validarEnv(
+      envValido({ ...SEM_TELEGRAM, SMTP_USUARIO: "rafael@gmail.com", SMTP_SENHA: "abcd efgh" }),
+    );
+    expect(configTelegram(env)).toBeNull();
+    expect(configEmail(env)).toEqual({
+      host: "smtp.gmail.com",
+      porta: 465,
+      usuario: "rafael@gmail.com",
+      senha: "abcd efgh",
+      para: "rafael@gmail.com",
+    });
+  });
+
+  it("e-mail: EMAIL_PARA, host e porta podem ser trocados", () => {
+    const env = validarEnv(
+      envValido({
+        SMTP_USUARIO: "radar@exemplo.com",
+        SMTP_SENHA: "x",
+        SMTP_HOST: "smtp.exemplo.com",
+        SMTP_PORTA: "587",
+        EMAIL_PARA: "rafael@gmail.com",
+      }),
+    );
+    expect(configEmail(env)).toMatchObject({
+      host: "smtp.exemplo.com",
+      porta: 587,
+      para: "rafael@gmail.com",
+    });
+    expect(configTelegram(env)).toMatchObject({
+      chatId: -1001234567890,
+      topicos: { dev: 2, suporte: 3 },
+    });
+  });
+
+  it("rejeita e-mail pela metade e EMAIL_PARA inválido", () => {
+    expect(() => validarEnv(envValido({ SMTP_USUARIO: "rafael@gmail.com" }))).toThrow(
+      /SMTP_SENHA: falta preencher/,
+    );
+    expect(() =>
+      validarEnv(envValido({ SMTP_USUARIO: "a@b.com", SMTP_SENHA: "x", EMAIL_PARA: "nada" })),
+    ).toThrow(/EMAIL_PARA/);
+  });
+
+  it("exige ao menos um aviso (e-mail ou Telegram)", () => {
+    expect(() => validarEnv(envValido(SEM_TELEGRAM))).toThrow(/ao menos um aviso/);
   });
 });

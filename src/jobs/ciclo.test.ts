@@ -238,4 +238,24 @@ describe("executarCiclo", () => {
     const semFila = await executarCiclo({ ...base, bot: bot3 });
     expect(semFila.sincronizouFila).toBe(false);
   });
+
+  it("sem bot (só e-mail): pula o Telegram e roda coleta e resumo", async () => {
+    const resumir = vi.fn(async () => {});
+    const resultado = await executarCiclo({
+      repo,
+      config: CONFIG,
+      agora: new Date("2026-11-30T11:15:00Z"), // 08:15 em Recife
+      logger: loggerMudo,
+      coletar: async () => {},
+      resumir,
+    });
+
+    expect(resultado).toMatchObject({
+      atualizacoes: null,
+      coletou: true,
+      resumiu: true,
+      erros: [],
+    });
+    expect(resumir).toHaveBeenCalledTimes(1);
+  });
 });

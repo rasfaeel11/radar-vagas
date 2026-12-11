@@ -1,5 +1,5 @@
 import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquivos.js";
-import { carregarArquivoEnv, validarEnv } from "./config/env.js";
+import { carregarArquivoEnv, configTelegram, validarEnv } from "./config/env.js";
 import { criarFontesPadrao } from "./fontes/coletar.js";
 import { iniciarAgendador } from "./jobs/agendador.js";
 import { executarColeta } from "./jobs/coleta.js";
@@ -14,6 +14,12 @@ async function iniciar(): Promise<void> {
 
   carregarArquivoEnv();
   const env = validarEnv();
+  const telegram = configTelegram(env);
+  if (!telegram) {
+    throw new Error(
+      "o modo servidor (npm start) precisa do Telegram (TELEGRAM_* no .env). Para receber por e-mail, use o modo GitHub Actions (docs/deploy.md).",
+    );
+  }
 
   const perfis = carregarPerfis();
   const empresas = carregarEmpresas();
@@ -29,16 +35,11 @@ async function iniciar(): Promise<void> {
   });
 
   const bot = criarBot({
-    token: env.TELEGRAM_BOT_TOKEN,
-    chatId: env.TELEGRAM_CHAT_ID,
-    userId: env.TELEGRAM_USER_ID,
+    token: telegram.token,
+    chatId: telegram.chatId,
+    userId: telegram.userId,
     repo,
   });
-
-  const topicos: Record<string, number> = {
-    dev: env.TELEGRAM_TOPICO_DEV,
-    suporte: env.TELEGRAM_TOPICO_SUPORTE,
-  };
 
   const agendador = iniciarAgendador({
     cronColeta: env.CRON_COLETA,
@@ -55,11 +56,9 @@ async function iniciar(): Promise<void> {
       }),
     aoEnviarResumo: () =>
       executarResumo({
-        bot,
         repo,
-        chatId: env.TELEGRAM_CHAT_ID,
-        topicos,
         logger,
+        telegram: { bot, chatId: telegram.chatId, topicos: telegram.topicos },
       }),
     aoFazerBackup: async () => {
       const { arquivo, removidos } = await fazerBackup(db, {

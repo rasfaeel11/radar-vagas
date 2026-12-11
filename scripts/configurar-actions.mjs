@@ -2,7 +2,7 @@
 /**
  * Configura o modo GitHub Actions a partir do seu .env local:
  *   - gera DB_CHAVE (se ainda não existir) e grava no .env;
- *   - envia os segredos do Telegram e a DB_CHAVE para o repositório (gh secret set);
+ *   - envia a DB_CHAVE e os segredos do aviso (e-mail e/ou Telegram) para o repositório;
  *   - define as variáveis HORA_RESUMO, INTERVALO_COLETA_HORAS e CICLO_ATIVO=true;
  *   - se FILA_REPO e FILA_TOKEN estiverem no .env, configura a fila do Claude Duet.
  *
@@ -16,14 +16,14 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ARQUIVO_ENV = ".env";
-const SEGREDOS = [
+const SEGREDOS_TELEGRAM = [
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_CHAT_ID",
   "TELEGRAM_USER_ID",
   "TELEGRAM_TOPICO_DEV",
   "TELEGRAM_TOPICO_SUPORTE",
-  "DB_CHAVE",
 ];
+const SEGREDOS_EMAIL = ["SMTP_USUARIO", "SMTP_SENHA"];
 
 function falhar(mensagem) {
   console.error(`✗ ${mensagem}`);
@@ -54,10 +54,29 @@ if (!process.env.DB_CHAVE?.trim()) {
   console.log("✓ DB_CHAVE gerada e salva no .env (copie o .env para o outro computador)");
 }
 
-const faltando = SEGREDOS.filter((nome) => !process.env[nome]?.trim());
-if (faltando.length > 0) falhar(`preencha no .env: ${faltando.join(", ")}`);
+const preenchido = (nome) => Boolean(process.env[nome]?.trim());
 
-for (const nome of SEGREDOS) {
+/** Grupo inteiro preenchido → true; vazio → false; pela metade → erro. */
+function grupoAtivo(nomes, grupo) {
+  const faltando = nomes.filter((n) => !preenchido(n));
+  if (faltando.length === 0) return true;
+  if (faltando.length === nomes.length) return false;
+  falhar(`${grupo} pela metade: preencha no .env ${faltando.join(", ")} (ou deixe o grupo vazio)`);
+}
+
+const comEmail = grupoAtivo(SEGREDOS_EMAIL, "e-mail");
+const comTelegram = grupoAtivo(SEGREDOS_TELEGRAM, "Telegram");
+if (!comEmail && !comTelegram) {
+  falhar("configure um aviso no .env: SMTP_USUARIO e SMTP_SENHA (e-mail) ou os TELEGRAM_*");
+}
+
+const segredos = [
+  "DB_CHAVE",
+  ...(comEmail ? SEGREDOS_EMAIL : []),
+  ...(comEmail && preenchido("EMAIL_PARA") ? ["EMAIL_PARA"] : []),
+  ...(comTelegram ? SEGREDOS_TELEGRAM : []),
+];
+for (const nome of segredos) {
   gh(["secret", "set", nome], process.env[nome].trim());
   console.log(`✓ segredo ${nome}`);
 }
@@ -77,6 +96,8 @@ const variaveis = {
   HORA_RESUMO: process.env.HORA_RESUMO?.trim() || "8",
   INTERVALO_COLETA_HORAS: process.env.INTERVALO_COLETA_HORAS?.trim() || "3",
   CICLO_ATIVO: "true",
+  ...(comEmail && preenchido("SMTP_HOST") ? { SMTP_HOST: process.env.SMTP_HOST.trim() } : {}),
+  ...(comEmail && preenchido("SMTP_PORTA") ? { SMTP_PORTA: process.env.SMTP_PORTA.trim() } : {}),
   ...(filaRepo && filaToken
     ? {
         FILA_REPO: filaRepo,
@@ -92,7 +113,10 @@ for (const [nome, valor] of Object.entries(variaveis)) {
 
 console.log(`
 Pronto. O workflow "ciclo" roda sozinho a cada 15 min.
-Para testar agora:  gh workflow run ciclo.yml -f forcar=resumo
-Acompanhar:         gh run watch
-
-⚠ Não rode "npm start" com este mesmo bot enquanto o modo Actions estiver ativo.`);
+Aviso: ${[comEmail && "e-mail", comTelegram && "Telegram"].filter(Boolean).join(" + ")}
+Para testar agora:  gh workflow run ciclo.yml -f forcar=tudo
+Acompanhar:         gh run watch${
+  comTelegram
+    ? '\n\n⚠ Não rode "npm start" com este mesmo bot enquanto o modo Actions estiver ativo.'
+    : ""
+}`);

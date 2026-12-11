@@ -1,6 +1,6 @@
 # radar-vagas
 
-Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repositórios de vagas no GitHub, boards públicos do Greenhouse e do Lever), filtra por perfil, dá um score para cada vaga e manda um **resumo diário no Telegram** com botões **Apliquei** / **Descartar**.
+Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repositórios de vagas no GitHub, boards públicos do Greenhouse e do Lever), filtra por perfil, dá um score para cada vaga e manda um **resumo diário por e-mail** (ou no Telegram, com botões **Apliquei** / **Descartar**).
 
 **Candidatura com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted)**: o ciclo publica a fila das melhores vagas num repositório privado, de madrugada o Duet prepara os e-mails de candidatura e, de manhã, você aprova o envio com um toque e recebe o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
 
@@ -9,13 +9,13 @@ Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repos
 1. **Coleta**: cada fonte é um adaptador em `src/fontes/` que devolve `VagaBruta[]`.
 2. **Núcleo** (`src/core/`, funções puras): normaliza, deduplica (empresa + título nos últimos 14 dias) e pontua contra os perfis de `config/perfis.json`.
 3. **Store**: SQLite com vagas, envios e ações.
-4. **Telegram**: às 8h, até 15 vagas por tópico (DEV / Suporte), com score ≥ 40. Comando `/semana` mostra qual fonte rende.
+4. **Resumo**: às 8h, até 15 vagas por perfil (DEV / Suporte), com score ≥ 40, num e-mail só. Quando a vaga pede currículo por e-mail, o endereço aparece no resumo. Opcional: Telegram com um tópico por perfil, botões Apliquei/Descartar e o comando `/semana`.
 5. **Fila do Duet** (opcional): a cada ciclo publica `fila.json` no repo privado e importa (e esvazia) o `candidaturas.json` que o Duet preenche.
 
 ## Requisitos
 
 - Node.js 22+ (ou Docker)
-- Um bot do Telegram e um grupo privado com Tópicos
+- Um e-mail para mandar o resumo (Gmail com senha de app serve) e/ou um bot do Telegram
 - Opcional: token pessoal do GitHub (evita o rate limit de 60 req/h)
 
 ## Configuração
@@ -29,21 +29,35 @@ cp .env.example .env   # preencha os tokens e IDs (passo a passo abaixo)
 - `config/empresas.json`: slugs das empresas no Greenhouse e no Lever.
 - `config/repos.json`: repositórios de vagas do GitHub.
 
-### 1. Criar o bot
+### Resumo por e-mail (recomendado)
+
+Com Gmail:
+
+1. Ative a [verificação em 2 etapas](https://myaccount.google.com/signinoptions/two-step-verification) na conta.
+2. Crie uma **senha de app** em [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (nome: `radar-vagas`). Ela tem 16 letras; não é a senha da conta.
+3. No `.env`: `SMTP_USUARIO=seu@gmail.com`, `SMTP_SENHA=<a senha de app, sem espaços>` e, se quiser receber em outro endereço, `EMAIL_PARA`.
+
+Outro provedor: preencha também `SMTP_HOST` e `SMTP_PORTA` (465 usa TLS direto; 587 usa STARTTLS). Sem vaga nova no dia, nenhum e-mail sai.
+
+Se usar só e-mail, deixe os `TELEGRAM_*` vazios e pule para [Rodando](#rodando).
+
+### Telegram (opcional)
+
+#### 1. Criar o bot
 
 1. No Telegram, fale com o [@BotFather](https://t.me/BotFather) e mande `/newbot`.
 2. Escolha nome e username; copie o token para `TELEGRAM_BOT_TOKEN`.
 3. Ainda no BotFather: `/setprivacy` → escolha o bot → **Disable**, para ele enxergar os comandos no grupo.
 4. Opcional: `/setcommands` → `semana - recebidas, aplicadas e descartadas por fonte`.
 
-### 2. Criar o grupo com Tópicos
+#### 2. Criar o grupo com Tópicos
 
 1. Crie um grupo **privado** e adicione o bot.
 2. Configurações do grupo → ative **Tópicos** (o grupo vira supergrupo).
 3. Crie os tópicos **DEV** e **Suporte**.
 4. Torne o bot **administrador** com permissão de enviar mensagens nos tópicos.
 
-### 3. Descobrir os IDs
+#### 3. Descobrir os IDs
 
 Com o app **parado** (senão ele consome as atualizações), mande uma mensagem em cada tópico e abra no navegador:
 
@@ -65,11 +79,11 @@ O bot ignora qualquer chat e usuário diferentes dos configurados.
 
 ## Rodando
 
-O bot roda **no GitHub Actions** (grátis, sem servidor): a cada 15 min ele processa os cliques do Telegram, coleta a cada 3h e manda o resumo às 8h. O banco fica criptografado no branch `dados`. Configure uma vez:
+O radar roda **no GitHub Actions** (grátis, sem servidor): a cada 15 min ele processa os cliques do Telegram (se usar), coleta a cada 3h e manda o resumo às 8h. O banco fica criptografado no branch `dados`. Configure uma vez:
 
 ```bash
 npm run configurar:actions                    # precisa do gh logado e do .env preenchido
-gh workflow run ciclo.yml -f forcar=resumo    # teste
+gh workflow run ciclo.yml -f forcar=tudo      # teste: coleta e manda o resumo agora
 ```
 
 Detalhes, segurança e o modo alternativo com servidor 24h (`npm start`, Docker, systemd) em [docs/deploy.md](./docs/deploy.md).
