@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FetchFn } from "../fontes/tipos.js";
-import { criarClienteRepoFila } from "./repositorio.js";
+import { criarClienteRepoFila, ErroConflito } from "./repositorio.js";
 
 function fetchFalso(respostas: Response[]) {
   const chamadas: Array<{ url: string; init?: RequestInit }> = [];
@@ -52,7 +52,9 @@ describe("criarClienteRepoFila", () => {
     const { fn } = fetchFalso([json({}, 401), json({}, 409)]);
     const cliente = criarClienteRepoFila({ repo: "dono/fila", token: "tk", fetchFn: fn });
     await expect(cliente.lerArquivo("fila.json")).rejects.toThrow(/HTTP 401/);
-    await expect(cliente.gravarArquivo("fila.json", "x", "m", "s")).rejects.toThrow(/HTTP 409/);
+    await expect(cliente.gravarArquivo("fila.json", "x", "m", "s")).rejects.toBeInstanceOf(
+      ErroConflito,
+    );
     expect(() => criarClienteRepoFila({ repo: "https://github.com/x", token: "tk" })).toThrow(
       /FILA_REPO/,
     );

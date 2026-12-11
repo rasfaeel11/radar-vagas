@@ -5,6 +5,14 @@ import type { FetchFn } from "../fontes/tipos.js";
  * Usa um token fine-grained com "Contents: read and write" só nesse repositório.
  */
 
+/** O arquivo mudou desde a leitura (sha antigo): alguém gravou no meio. */
+export class ErroConflito extends Error {
+  constructor(caminho: string) {
+    super(`GitHub PUT ${caminho}: arquivo alterado desde a leitura (HTTP 409)`);
+    this.name = "ErroConflito";
+  }
+}
+
 export interface ArquivoRemoto {
   conteudo: string;
   sha: string;
@@ -13,7 +21,7 @@ export interface ArquivoRemoto {
 export interface ClienteRepoFila {
   /** `null` se o arquivo não existir. */
   lerArquivo(caminho: string): Promise<ArquivoRemoto | null>;
-  /** Cria (sem `sha`) ou atualiza (com o `sha` lido) o arquivo. */
+  /** Cria (sem `sha`) ou atualiza (com o `sha` lido) o arquivo. Lança `ErroConflito` se o sha estiver velho. */
   gravarArquivo(caminho: string, conteudo: string, mensagem: string, sha?: string): Promise<void>;
 }
 
@@ -75,6 +83,7 @@ export function criarClienteRepoFila(opcoes: OpcoesClienteRepoFila): ClienteRepo
           ...(sha ? { sha } : {}),
         }),
       });
+      if (resposta.status === 409) throw new ErroConflito(caminho);
       if (!resposta.ok) {
         throw new Error(`GitHub PUT ${caminho}: HTTP ${resposta.status}`);
       }

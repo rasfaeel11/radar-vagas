@@ -87,7 +87,6 @@ async function main(): Promise<number> {
               sincronizarFila({
                 cliente: criarClienteRepoFila({ repo: filaRepo, token: filaToken }),
                 repo,
-                perfis,
                 dias: env.FILA_DIAS,
                 tamanho: env.FILA_TAMANHO,
                 logger,

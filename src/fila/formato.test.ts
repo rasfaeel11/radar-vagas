@@ -1,17 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Perfil } from "../core/tipos.js";
 import type { VagaSalva } from "../store/tipos.js";
 import { lerCandidaturas, montarFila } from "./formato.js";
-
-const PERFIL: Perfil = {
-  titulosBons: ["desenvolvedor"],
-  stackForte: ["typescript"],
-  stackOk: ["sql"],
-  eliminatorios: ["senior"],
-  niveis: ["junior"],
-  modalidades: ["remoto"],
-  locaisPresencialAceito: ["recife"],
-};
 
 const VAGA: VagaSalva = {
   id: "greenhouse:nubank:123",
@@ -34,86 +23,52 @@ const VAGA: VagaSalva = {
 };
 
 describe("montarFila", () => {
-  it("monta a fila com perfis e vagas, sem descrição", () => {
-    const fila = montarFila([VAGA], { dev: PERFIL }, new Date("2026-12-11T11:00:00Z"));
-    expect(fila).toMatchObject({
-      versao: 1,
-      geradaEm: "2026-12-11T11:00:00.000Z",
-      perfis: { dev: PERFIL },
+  it("leva só o necessário para se candidatar (id, título, empresa, link)", () => {
+    expect(montarFila([VAGA], new Date("2026-12-11T06:00:00Z"))).toEqual({
+      geradaEm: "2026-12-11T06:00:00.000Z",
       vagas: [
         {
           id: "greenhouse:nubank:123",
           titulo: "Software Engineer Jr",
           empresa: "Nubank",
           url: "https://boards.greenhouse.io/nubank/jobs/123",
-          perfil: "dev",
-          score: 75,
-          motivos: ["título compatível (+20)", "remoto (+15)"],
         },
       ],
     });
-    expect(fila.instrucoes).toContain("candidaturas.json");
-    expect(JSON.stringify(fila)).not.toContain("descrição longa");
   });
 });
 
 describe("lerCandidaturas", () => {
-  it("valida, normaliza e ignora só as entradas malformadas", () => {
+  it("valida e normaliza; separa as malformadas como vieram", () => {
+    const ruim = { vagaId: "x", status: "aplicada" };
     const texto = JSON.stringify([
-      {
-        url: "https://boards.greenhouse.io/nubank/jobs/123",
-        vagaId: "greenhouse:nubank:123",
-        titulo: "Software Engineer Jr",
-        empresa: "Nubank",
-        site: "Greenhouse",
-        status: "enviada",
-        data: "2026-12-11T09:15:00-03:00",
-      },
-      {
-        url: "https://www.linkedin.com/jobs/view/999",
-        vagaId: "",
-        titulo: "Dev Júnior",
-        empresa: "Acme",
-        site: "linkedin",
-        status: "manual",
-        motivo: "CAPTCHA",
-        data: "2026-12-11T09:20:00-03:00",
-      },
-      { url: "não é url", titulo: "x", empresa: "y", site: "z", status: "enviada", data: "ontem" },
-      {
-        url: "https://ex.com/1",
-        titulo: "x",
-        empresa: "y",
-        site: "z",
-        status: "aplicada",
-        data: "2026-12-11",
-      },
+      { vagaId: "greenhouse:nubank:123", status: "enviada", data: "2026-12-11T04:15:00-03:00" },
+      { vagaId: "github:backend-br/vagas:9", status: "enviada", via: "Email", motivo: "" },
+      { vagaId: "lever:neon:1", status: "manual", motivo: "CAPTCHA" },
+      ruim,
+      { status: "enviada" },
     ]);
 
     const { validas, invalidas } = lerCandidaturas(texto);
     expect(validas).toEqual([
       {
-        url: "https://boards.greenhouse.io/nubank/jobs/123",
         vagaId: "greenhouse:nubank:123",
-        titulo: "Software Engineer Jr",
-        empresa: "Nubank",
-        site: "greenhouse",
         status: "enviada",
         motivo: null,
-        data: "2026-12-11T12:15:00.000Z",
+        via: null,
+        data: "2026-12-11T07:15:00.000Z",
       },
       {
-        url: "https://www.linkedin.com/jobs/view/999",
-        vagaId: null,
-        titulo: "Dev Júnior",
-        empresa: "Acme",
-        site: "linkedin",
-        status: "manual",
-        motivo: "CAPTCHA",
-        data: "2026-12-11T12:20:00.000Z",
+        vagaId: "github:backend-br/vagas:9",
+        status: "enviada",
+        motivo: null,
+        via: "email",
+        data: null,
       },
+      { vagaId: "lever:neon:1", status: "manual", motivo: "CAPTCHA", via: null, data: null },
     ]);
-    expect(invalidas.map((i) => i.indice)).toEqual([2, 3]);
+    expect(invalidas.map((i) => i.indice)).toEqual([3, 4]);
+    expect(invalidas[0]?.bruto).toEqual(ruim);
   });
 
   it("lança erro para JSON inválido ou que não seja array", () => {
