@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VagaSalva } from "../store/tipos.js";
-import { lerCandidaturas, montarFila } from "./formato.js";
+import { extrairEmailCandidatura, lerCandidaturas, montarFila } from "./formato.js";
 
 const VAGA: VagaSalva = {
   id: "greenhouse:nubank:123",
@@ -23,7 +23,7 @@ const VAGA: VagaSalva = {
 };
 
 describe("montarFila", () => {
-  it("leva só o necessário para se candidatar (id, título, empresa, link)", () => {
+  it("leva só o necessário para se candidatar (id, título, empresa, link, perfil, e-mail)", () => {
     expect(montarFila([VAGA], new Date("2026-12-11T06:00:00Z"))).toEqual({
       geradaEm: "2026-12-11T06:00:00.000Z",
       vagas: [
@@ -32,9 +32,48 @@ describe("montarFila", () => {
           titulo: "Software Engineer Jr",
           empresa: "Nubank",
           url: "https://boards.greenhouse.io/nubank/jobs/123",
+          perfil: "dev",
+          email: null,
         },
       ],
     });
+  });
+
+  it("inclui o e-mail quando a vaga pede CV por e-mail", () => {
+    const vaga: VagaSalva = {
+      ...VAGA,
+      perfil: "suporte",
+      descricao:
+        "## Como se candidatar\nEnvie seu currículo para vagas@empresa.com.br com o título da vaga.",
+    };
+    const fila = montarFila([vaga], new Date("2026-12-11T06:00:00Z"));
+    expect(fila.vagas[0]).toMatchObject({ perfil: "suporte", email: "vagas@empresa.com.br" });
+  });
+});
+
+describe("extrairEmailCandidatura", () => {
+  it("pega o e-mail com pista de envio de CV antes dele", () => {
+    const texto =
+      "Dúvidas: contato@empresa.com\n\n## Como se candidatar\nMande seu CV para rh@empresa.com.";
+    expect(extrairEmailCandidatura(texto)).toBe("rh@empresa.com");
+  });
+
+  it("aceita um único e-mail mesmo sem pista e normaliza para minúsculas", () => {
+    expect(extrairEmailCandidatura("Fale com Talentos@Empresa.io")).toBe("talentos@empresa.io");
+  });
+
+  it("devolve null sem e-mail, com vários sem pista, ou só noreply/exemplo", () => {
+    expect(extrairEmailCandidatura("Candidate-se pelo link abaixo")).toBeNull();
+    expect(extrairEmailCandidatura("a@empresa.com ou b@empresa.com")).toBeNull();
+    expect(
+      extrairEmailCandidatura("Envie para noreply@empresa.com ou fulano@example.com"),
+    ).toBeNull();
+  });
+
+  it("entende inglês", () => {
+    expect(extrairEmailCandidatura("Please send your resume to jobs@startup.dev")).toBe(
+      "jobs@startup.dev",
+    );
   });
 });
 
