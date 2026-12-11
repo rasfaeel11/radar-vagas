@@ -70,6 +70,28 @@ const MIGRACOES: readonly Migracao[] = [
       );
     `,
   },
+  {
+    versao: 3,
+    nome: "candidaturas",
+    sql: `
+      -- Candidaturas registradas pelo Claude Duet (fila, LinkedIn e outros sites).
+      -- vaga_id só existe para vagas da fila; sem FK para não perder o registro
+      -- de uma vaga que não está (mais) no banco.
+      CREATE TABLE candidaturas (
+        url TEXT PRIMARY KEY,
+        vaga_id TEXT,
+        titulo TEXT NOT NULL,
+        empresa TEXT NOT NULL,
+        site TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('enviada', 'manual', 'falhou', 'pulada')),
+        motivo TEXT,
+        data TEXT NOT NULL
+      );
+
+      CREATE INDEX idx_candidaturas_vaga ON candidaturas (vaga_id);
+      CREATE INDEX idx_candidaturas_data ON candidaturas (data);
+    `,
+  },
 ];
 
 /**

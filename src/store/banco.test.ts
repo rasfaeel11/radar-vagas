@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Vaga } from "../core/tipos.js";
 import { abrirBanco, criarRepositorio } from "./banco.js";
-import type { RepositorioVagas, VagaParaSalvar } from "./tipos.js";
+import type { Candidatura, RepositorioVagas, VagaParaSalvar } from "./tipos.js";
 
 function criarVaga(parcial: Partial<Vaga> = {}): Vaga {
   const id = parcial.id ?? "github:backend-br/vagas:1";
@@ -176,4 +176,77 @@ describe("RepositorioVagas (SQLite)", () => {
     repo.gravarEstado("telegram_offset", "11");
     expect(repo.lerEstado("telegram_offset")).toBe("11");
   });
+
+  it("monta a fila do Duet: com perfil, recentes, sem ação e sem candidatura, por score", () => {
+    const coletadaEm = new Date("2026-12-10T12:00:00Z");
+    repo.salvarVagas(
+      [
+        entrada({ id: "a", url: "https://ex.com/a" }, { score: 60 }),
+        entrada({ id: "b", url: "https://ex.com/b" }, { score: 90 }),
+        entrada({ id: "c", url: "https://ex.com/c" }, { perfil: null, score: null }),
+        entrada({ id: "d", url: "https://ex.com/d" }, { score: 80 }),
+        entrada({ id: "e", url: "https://ex.com/e" }, { score: 70 }),
+        entrada({ id: "f", url: "https://ex.com/f" }, { score: 50 }),
+      ],
+      coletadaEm,
+    );
+    repo.salvarVagas(
+      [entrada({ id: "velha", url: "https://ex.com/velha" }, { score: 99 })],
+      new Date("2026-11-01T12:00:00Z"),
+    );
+    repo.registrarAcao("d", "descartar", coletadaEm);
+    repo.registrarCandidaturas([
+      candidatura({ url: "https://ex.com/e", vagaId: "e", status: "falhou" }),
+      // mesma vaga achada por URL, sem vagaId
+      candidatura({ url: "https://ex.com/f", vagaId: null, status: "manual" }),
+    ]);
+
+    const fila = repo.listarFila(new Date("2026-12-04T00:00:00Z"), 10);
+    expect(fila.map((v) => v.id)).toEqual(["b", "a"]);
+    expect(repo.listarFila(new Date("2026-12-04T00:00:00Z"), 1).map((v) => v.id)).toEqual(["b"]);
+  });
+
+  it("registra candidaturas de forma idempotente e marca 'apliquei' nas vagas da fila", () => {
+    repo.salvarVagas(
+      [entrada({ id: "a", url: "https://ex.com/a" })],
+      new Date("2026-12-10T12:00:00Z"),
+    );
+
+    const lista = [
+      candidatura({ url: "https://ex.com/a", vagaId: "a", status: "enviada" }),
+      candidatura({ url: "https://linkedin.com/jobs/view/1", site: "linkedin", status: "enviada" }),
+      candidatura({ url: "https://ex.com/sumiu", vagaId: "nao-existe", status: "enviada" }),
+    ];
+    expect(repo.registrarCandidaturas(lista)).toEqual({ alteradas: 3, aplicadas: 1 });
+    // reimportar o mesmo arquivo não muda nada
+    expect(repo.registrarCandidaturas(lista)).toEqual({ alteradas: 0, aplicadas: 0 });
+
+    const resumo = repo.resumoSemana(new Date("2026-12-01T00:00:00Z"));
+    expect(resumo).toEqual([{ fonte: "github", recebidas: 0, aplicadas: 1, descartadas: 0 }]);
+
+    // mudança de status conta de novo
+    expect(
+      repo.registrarCandidaturas([
+        candidatura({
+          url: "https://linkedin.com/jobs/view/1",
+          site: "linkedin",
+          status: "falhou",
+        }),
+      ]),
+    ).toEqual({ alteradas: 1, aplicadas: 0 });
+  });
 });
+
+function candidatura(parcial: Partial<Candidatura> = {}): Candidatura {
+  return {
+    url: "https://ex.com/x",
+    vagaId: null,
+    titulo: "Desenvolvedor Júnior",
+    empresa: "Acme",
+    site: "greenhouse",
+    status: "enviada",
+    motivo: null,
+    data: "2026-12-11T12:00:00.000Z",
+    ...parcial,
+  };
+}

@@ -5,6 +5,7 @@ import type { VagaVista } from "../core/deduplicar.js";
 import type { Contrato, Modalidade, Nivel, NomeFonte } from "../core/tipos.js";
 import { aplicarMigracoes } from "./migracoes.js";
 import type {
+  Candidatura,
   RepositorioVagas,
   ResumoPorFonte,
   TipoAcao,
@@ -145,6 +146,40 @@ export function criarRepositorio(db: Database.Database): RepositorioVagas {
     GROUP BY v.fonte
   `);
 
+  const stmtListarFila = db.prepare(`
+    SELECT v.*
+    FROM vagas v
+    LEFT JOIN acoes a ON a.vaga_id = v.id
+    WHERE v.perfil IS NOT NULL
+      AND v.score IS NOT NULL
+      AND v.coletada_em >= ?
+      AND a.vaga_id IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM candidaturas c WHERE c.vaga_id = v.id OR c.url = v.url
+      )
+    ORDER BY v.score DESC, v.publicada_em DESC
+    LIMIT ?
+  `);
+
+  // Só altera (e conta) quando a candidatura é nova ou mudou de status:
+  // o mesmo candidaturas.json é importado a cada ciclo.
+  const stmtUpsertCandidatura = db.prepare(`
+    INSERT INTO candidaturas (url, vaga_id, titulo, empresa, site, status, motivo, data)
+    VALUES (@url, @vaga_id, @titulo, @empresa, @site, @status, @motivo, @data)
+    ON CONFLICT(url) DO UPDATE SET
+      vaga_id = excluded.vaga_id,
+      titulo = excluded.titulo,
+      empresa = excluded.empresa,
+      site = excluded.site,
+      status = excluded.status,
+      motivo = excluded.motivo,
+      data = excluded.data
+    WHERE candidaturas.status IS NOT excluded.status
+       OR candidaturas.vaga_id IS NOT excluded.vaga_id
+  `);
+
+  const stmtExisteVaga = db.prepare(`SELECT 1 FROM vagas WHERE id = ?`);
+
   const stmtLerEstado = db.prepare(`SELECT valor FROM estado WHERE chave = ?`);
   const stmtGravarEstado = db.prepare(`
     INSERT INTO estado (chave, valor) VALUES (?, ?)
@@ -181,6 +216,30 @@ export function criarRepositorio(db: Database.Database): RepositorioVagas {
       return inseridas;
     },
   );
+
+  const registrarCandidaturasLote = db.transaction((lista: readonly Candidatura[]) => {
+    let alteradas = 0;
+    let aplicadas = 0;
+    for (const c of lista) {
+      const res = stmtUpsertCandidatura.run({
+        url: c.url,
+        vaga_id: c.vagaId,
+        titulo: c.titulo,
+        empresa: c.empresa,
+        site: c.site,
+        status: c.status,
+        motivo: c.motivo,
+        data: c.data,
+      });
+      if (res.changes === 0) continue;
+      alteradas += 1;
+      if (c.status === "enviada" && c.vagaId && stmtExisteVaga.get(c.vagaId)) {
+        stmtRegistrarAcao.run(c.vagaId, "apliquei", c.data);
+        aplicadas += 1;
+      }
+    }
+    return { alteradas, aplicadas };
+  });
 
   return {
     salvarVagas(entradas, coletadaEm) {
@@ -242,6 +301,15 @@ export function criarRepositorio(db: Database.Database): RepositorioVagas {
       }
 
       return [...mapa.values()].sort((a, b) => a.fonte.localeCompare(b.fonte));
+    },
+
+    listarFila(desde, limite) {
+      const linhas = stmtListarFila.all(desde.toISOString(), limite) as LinhaVaga[];
+      return linhas.map(mapearVagaSalva);
+    },
+
+    registrarCandidaturas(candidaturas) {
+      return registrarCandidaturasLote(candidaturas);
     },
 
     lerEstado(chave) {
