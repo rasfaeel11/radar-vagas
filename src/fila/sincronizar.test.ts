@@ -92,7 +92,14 @@ describe("sincronizarFila", () => {
     expect(arquivos.get(ARQUIVO_CANDIDATURAS)?.conteudo).toBe("[]\n");
     const fila = JSON.parse(arquivos.get(ARQUIVO_FILA)?.conteudo ?? "") as FilaDuet;
     expect(fila.vagas).toEqual([
-      { id: VAGA.id, titulo: VAGA.titulo, empresa: VAGA.empresa, url: VAGA.url },
+      {
+        id: VAGA.id,
+        titulo: VAGA.titulo,
+        empresa: VAGA.empresa,
+        url: VAGA.url,
+        perfil: "dev",
+        email: null,
+      },
     ]);
     expect(gravacoes.map((g) => g.caminho)).toEqual([ARQUIVO_CANDIDATURAS, ARQUIVO_FILA]);
     expect(consultas).toEqual([{ desde: new Date("2026-12-04T06:00:00Z"), limite: 20 }]);

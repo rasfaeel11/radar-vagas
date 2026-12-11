@@ -19,6 +19,10 @@ export interface VagaNaFila {
   titulo: string;
   empresa: string;
   url: string;
+  /** Perfil em que a vaga entrou ("dev", "suporte"): diz qual CV usar. */
+  perfil: string;
+  /** E-mail para mandar o CV, quando a descrição pede envio por e-mail; senão `null`. */
+  email: string | null;
 }
 
 export interface FilaDuet {
@@ -26,11 +30,47 @@ export interface FilaDuet {
   vagas: VagaNaFila[];
 }
 
-/** Vagas já vêm ordenadas por score (`listarFila`). */
+const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+/** Endereços que nunca recebem CV (respostas automáticas, exemplos, sistemas). */
+const EMAIL_IGNORADO =
+  /^(no-?reply|nao-?responda|naoresponda|donotreply|do-not-reply)@|@(example|exemplo)\.|@users\.noreply\.github\.com$/i;
+/** Palavras que indicam que o e-mail é para onde mandar o currículo. */
+const PISTA_CV = /curr[ií]culo|\bcv\b|resume|candidat|envi[ea]|mande|send|apply|aplicar/i;
+/** Quantos caracteres antes do e-mail procurar a pista. */
+const JANELA_PISTA = 200;
+
+/**
+ * E-mail para onde mandar o CV, se a descrição pedir. Escolhe o primeiro endereço
+ * com uma pista ("envie seu currículo", "CV", "apply"...) logo antes dele; sem pista,
+ * só aceita quando há um único endereço na descrição. Ignora noreply e exemplos.
+ */
+export function extrairEmailCandidatura(descricao: string): string | null {
+  const encontrados = [...descricao.matchAll(EMAIL)]
+    .map((m) => ({ email: m[0].replace(/\.+$/, "").toLowerCase(), inicio: m.index }))
+    .filter((e) => !EMAIL_IGNORADO.test(e.email));
+  if (encontrados.length === 0) return null;
+
+  const comPista = encontrados.find((e) =>
+    PISTA_CV.test(descricao.slice(Math.max(0, e.inicio - JANELA_PISTA), e.inicio)),
+  );
+  if (comPista) return comPista.email;
+
+  const unicos = new Set(encontrados.map((e) => e.email));
+  return unicos.size === 1 ? (encontrados[0]?.email ?? null) : null;
+}
+
+/** Vagas já vêm ordenadas por score (`listarFila`), sempre com perfil. */
 export function montarFila(vagas: readonly VagaSalva[], geradaEm: Date): FilaDuet {
   return {
     geradaEm: geradaEm.toISOString(),
-    vagas: vagas.map((v) => ({ id: v.id, titulo: v.titulo, empresa: v.empresa, url: v.url })),
+    vagas: vagas.map((v) => ({
+      id: v.id,
+      titulo: v.titulo,
+      empresa: v.empresa,
+      url: v.url,
+      perfil: v.perfil ?? "dev",
+      email: extrairEmailCandidatura(v.descricao),
+    })),
   };
 }
 

@@ -2,7 +2,7 @@
 
 Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repositórios de vagas no GitHub, boards públicos do Greenhouse e do Lever), filtra por perfil, dá um score para cada vaga e manda um **resumo diário no Telegram** com botões **Apliquei** / **Descartar**.
 
-**Candidatura automática** com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted): o ciclo publica a fila das melhores vagas num repositório privado e, de madrugada, o Duet se candidata a elas, registra o resultado e te manda o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
+**Candidatura com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted)**: o ciclo publica a fila das melhores vagas num repositório privado, de madrugada o Duet prepara os e-mails de candidatura e, de manhã, você aprova o envio com um toque e recebe o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
 
 ## Como funciona
 
