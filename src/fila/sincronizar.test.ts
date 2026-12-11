@@ -104,7 +104,7 @@ describe("sincronizarFila", () => {
       },
       { url: "ruim" },
     ]);
-    const { cliente, gravacoes } = clienteEmMemoria({
+    const { cliente, gravacoes, arquivos } = clienteEmMemoria({
       [ARQUIVO_CANDIDATURAS]: candidaturas,
       [ARQUIVO_FILA]: "{}",
     });
@@ -128,5 +128,11 @@ describe("sincronizarFila", () => {
     const r2 = await sincronizarFila({ ...opcoes, agora: new Date("2026-12-11T11:15:00Z") });
     expect(r2.filaPublicada).toBe(false);
     expect(gravacoes).toHaveLength(1);
+
+    // fila.json apagado no repo: republica mesmo sem mudança
+    arquivos.delete(ARQUIVO_FILA);
+    const r3 = await sincronizarFila(opcoes);
+    expect(r3.filaPublicada).toBe(true);
+    expect(gravacoes.at(-1)).toEqual({ caminho: ARQUIVO_FILA, sha: undefined });
   });
 });

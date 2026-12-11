@@ -34,7 +34,7 @@ export interface ResultadoSincronizarFila {
  * Sincroniza com o repositório privado do Duet, nesta ordem:
  * 1. importa candidaturas.json (cria vazio se não existir), para as vagas já
  *    tentadas saírem da fila;
- * 2. publica fila.json, só se as vagas ou os perfis mudaram.
+ * 2. publica fila.json, só se as vagas ou os perfis mudaram (ou o arquivo sumiu).
  */
 export async function sincronizarFila(
   opcoes: OpcoesSincronizarFila,
@@ -72,9 +72,10 @@ export async function sincronizarFila(
     .update(JSON.stringify({ vagas: fila.vagas, perfis: fila.perfis }))
     .digest("hex");
 
+  // Republica também se fila.json sumiu do repo (apagado ou repo recriado).
+  const atual = await cliente.lerArquivo(ARQUIVO_FILA);
   let filaPublicada = false;
-  if (repo.lerEstado(CHAVE_HASH_FILA) !== hash) {
-    const atual = await cliente.lerArquivo(ARQUIVO_FILA);
+  if (atual === null || repo.lerEstado(CHAVE_HASH_FILA) !== hash) {
     await cliente.gravarArquivo(
       ARQUIVO_FILA,
       `${JSON.stringify(fila, null, 2)}\n`,
