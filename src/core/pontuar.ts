@@ -1,12 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /**
- * ⚠️ REGRA DE ESTUDO (AGENTS.md §2)
- * A implementação deste arquivo é escrita À MÃO pelo autor, sem IA.
- * Agentes: não implementem, não completem e não sugiram o código pronto.
- *
- * Os testes estão em `pontuar.test.ts`. Quando começar a implementar,
- * mude `IMPLEMENTADO` para `true` para ligar os testes.
- *
  * Regras (AGENTS.md §5):
  * - termo eliminatório no título → descartada
  * - título bate com titulosBons → +20 (uma vez)
@@ -18,10 +10,86 @@
  *
  * Termos casam como palavra/expressão inteira, comparando textos normalizados.
  */
+import { normalizarTexto } from "./normalizar.js";
+import { contemTermo, termosEncontrados } from "./termos.js";
 import type { Perfil, ResultadoPontuacao, Vaga } from "./tipos.js";
 
-export const IMPLEMENTADO = false;
+const PONTOS_TITULO = 20;
+const PONTOS_STACK_FORTE = 10;
+const TETO_STACK_FORTE = 40;
+const PONTOS_STACK_OK = 5;
+const TETO_STACK_OK = 15;
+const PONTOS_NIVEL = 15;
+const PONTOS_REMOTO = 15;
+const PONTOS_HIBRIDO_LOCAL = 10;
+const PENALIDADE_ELIMINATORIO = -25;
+
+function normalizarTermos(termos: readonly string[]): string[] {
+  return termos.map(normalizarTexto).filter((t) => t !== "");
+}
+
+function descartar(motivo: string): ResultadoPontuacao {
+  return { score: 0, descartada: true, motivos: [motivo] };
+}
 
 export function pontuar(vaga: Vaga, perfil: Perfil): ResultadoPontuacao {
-  throw new Error("pontuar: não implementado");
+  const titulo = vaga.tituloNormalizado;
+  const resto = [vaga.descricaoNormalizada, ...vaga.labels];
+  const tudo = [titulo, ...resto];
+
+  const eliminatorios = normalizarTermos(perfil.eliminatorios);
+  const eliminatorioNoTitulo = eliminatorios.find((t) => contemTermo(titulo, t));
+  if (eliminatorioNoTitulo) {
+    return descartar(`eliminatório no título: ${eliminatorioNoTitulo}`);
+  }
+
+  const local = vaga.local === null ? "" : normalizarTexto(vaga.local);
+  const noLocalAceito = normalizarTermos(perfil.locaisPresencialAceito).some((t) =>
+    contemTermo(local, t),
+  );
+  if (vaga.modalidade === "presencial" && !noLocalAceito) {
+    return descartar(`presencial fora dos locais aceitos (${vaga.local ?? "sem local"})`);
+  }
+
+  let score = 0;
+  const motivos: string[] = [];
+  const somar = (pontos: number, motivo: string): void => {
+    score += pontos;
+    motivos.push(`${motivo} (${pontos > 0 ? "+" : ""}${pontos})`);
+  };
+
+  const tituloBom = normalizarTermos(perfil.titulosBons).find((t) => contemTermo(titulo, t));
+  if (tituloBom) somar(PONTOS_TITULO, `título compatível: ${tituloBom}`);
+
+  const fortes = termosEncontrados(tudo, normalizarTermos(perfil.stackForte));
+  if (fortes.length > 0) {
+    somar(
+      Math.min(fortes.length * PONTOS_STACK_FORTE, TETO_STACK_FORTE),
+      `stack forte: ${fortes.join(", ")}`,
+    );
+  }
+
+  const ok = termosEncontrados(tudo, normalizarTermos(perfil.stackOk));
+  if (ok.length > 0) {
+    somar(Math.min(ok.length * PONTOS_STACK_OK, TETO_STACK_OK), `stack ok: ${ok.join(", ")}`);
+  }
+
+  if (perfil.niveis.includes(vaga.nivel)) somar(PONTOS_NIVEL, `nível ${vaga.nivel}`);
+
+  if (vaga.modalidade === "remoto" && perfil.modalidades.includes("remoto")) {
+    somar(PONTOS_REMOTO, "remoto");
+  } else if (
+    vaga.modalidade === "hibrido" &&
+    noLocalAceito &&
+    perfil.modalidades.includes("hibrido")
+  ) {
+    somar(PONTOS_HIBRIDO_LOCAL, `híbrido em ${vaga.local ?? ""}`.trim());
+  }
+
+  const eliminatoriosNoResto = termosEncontrados(resto, eliminatorios);
+  if (eliminatoriosNoResto.length > 0) {
+    somar(PENALIDADE_ELIMINATORIO, `pede ${eliminatoriosNoResto.join(", ")}`);
+  }
+
+  return { score, descartada: false, motivos };
 }

@@ -4,8 +4,6 @@ Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repos
 
 **Candidatura automática** com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted): o ciclo publica a fila das melhores vagas num repositório privado e, de madrugada, o Duet se candidata a elas, registra o resultado e te manda o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
 
-> 🚧 Quase pronto: falta só a implementação de `normalizar` e `pontuar`, que o autor escreve à mão (veja a regra de estudo no [AGENTS.md](./AGENTS.md)). Até lá a coleta registra erro nos logs.
-
 ## Como funciona
 
 1. **Coleta**: cada fonte é um adaptador em `src/fontes/` que devolve `VagaBruta[]`.

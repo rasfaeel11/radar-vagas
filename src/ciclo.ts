@@ -7,8 +7,6 @@
  */
 import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquivos.js";
 import { carregarArquivoEnv, validarEnv } from "./config/env.js";
-import { IMPLEMENTADO as NORMALIZAR_IMPLEMENTADO } from "./core/normalizar.js";
-import { IMPLEMENTADO as PONTUAR_IMPLEMENTADO } from "./core/pontuar.js";
 import { criarClienteRepoFila } from "./fila/repositorio.js";
 import { sincronizarFila } from "./fila/sincronizar.js";
 import { criarFontesPadrao } from "./fontes/coletar.js";
@@ -65,12 +63,6 @@ async function main(): Promise<number> {
         timezone: env.TZ,
       },
       coletar: async () => {
-        if (!NORMALIZAR_IMPLEMENTADO || !PONTUAR_IMPLEMENTADO) {
-          logger.warn(
-            "[ciclo] coleta pulada: normalizar e/ou pontuar ainda não implementados (regra de estudo)",
-          );
-          return;
-        }
         await executarColeta({ fontes, perfis, repo, logger });
       },
       resumir: () =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import perfisJson from "../../config/perfis.json" with { type: "json" };
-import { IMPLEMENTADO, pontuar } from "./pontuar.js";
+import { pontuar } from "./pontuar.js";
 import type { Perfil, Vaga } from "./tipos.js";
 
 const perfis = perfisJson as unknown as Record<"dev" | "suporte", Perfil>;
@@ -42,7 +42,7 @@ function vaga(p: {
   };
 }
 
-describe.skipIf(!IMPLEMENTADO)("pontuar", () => {
+describe("pontuar", () => {
   it("vaga neutra tem score 0 e não é descartada", () => {
     expect(pontuar(vaga({}), dev)).toMatchObject({ score: 0, descartada: false });
     expect(pontuar(vaga({}), suporte)).toMatchObject({ score: 0, descartada: false });

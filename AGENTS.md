@@ -29,15 +29,9 @@ O Duet roda **1x por dia, de madrugada**, e **só se candidata às vagas da fila
 
 ---
 
-## 2. ⚠️ Regra de estudo (obrigatória)
+## 2. `pontuar` e `normalizar`
 
-`core/pontuar.ts` e `core/normalizar.ts` são as duas funções mais importantes do projeto e são o treino de TypeScript do autor.
-
-1. O agente escreve **primeiro os testes** (Vitest, com casos de vaga real) de `pontuar` e `normalizar`.
-2. O **autor escreve a implementação à mão, sem IA**.
-3. Depois o agente **revisa** a implementação (comentários, sugestões, bugs), **sem reescrever o código**.
-
-**Agentes NÃO devem escrever, completar, autocompletar ou "corrigir" a implementação de `pontuar` e `normalizar`**, nem colar a solução em comentário, review ou chat. Pode apontar o problema e dar dica; a correção é do autor. Se a tarefa pedir isso, pare e avise.
+Estas duas funções eram reservadas ao autor como treino de TypeScript (regra de estudo). Em 11/12/2026 o autor decidiu que um agente as implementasse, e a regra deixou de valer para elas. Os testes de `pontuar.test.ts` e `normalizar.test.ts` continuam sendo a especificação: mude o comportamento só junto com os testes e com a tabela de pontuação da seção 5.
 
 ---
 
@@ -65,9 +59,9 @@ config/
   empresas.json    empresas do Greenhouse e do Lever (preenchido à mão)
 ```
 
-### Fluxo da regra de estudo nos arquivos
+### Busca de termos
 
-`src/core/normalizar.ts` e `src/core/pontuar.ts` exportam `IMPLEMENTADO = false` e os testes usam `describe.skipIf(!IMPLEMENTADO)`. Assim o CI fica verde enquanto a implementação não existe. O autor muda para `true` quando começar a implementar.
+`src/core/termos.ts` casa termos como palavra ou expressão inteira em texto normalizado ("node" casa em "node.js", "dev" não casa em "devops"). `pontuar` e `normalizarVaga` usam essa busca.
 
 ### Regras de arquitetura
 
@@ -155,11 +149,9 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 
 - [x] Tipos: `VagaBruta`, `Vaga`, `Perfil`, `ResultadoPontuacao` (score + motivos + descartada)
 - [x] **[agente]** Testes de `normalizar` com casos de vaga real
-- [ ] **[autor, sem IA]** Implementar `normalizar`
-- [ ] **[agente]** Revisar `normalizar`
+- [x] Implementar `normalizar` (feito por agente, a pedido do autor)
 - [x] **[agente]** Testes de `pontuar` com casos de vaga real
-- [ ] **[autor, sem IA]** Implementar `pontuar`
-- [ ] **[agente]** Revisar `pontuar`
+- [x] Implementar `pontuar` (feito por agente, a pedido do autor)
 - [x] `deduplicar` (empresa + título normalizado, janela de 14 dias) + testes
 - [x] `escolherPerfil` (maior score, mínimo 40) + testes
 

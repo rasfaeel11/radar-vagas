@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMPLEMENTADO, normalizarTexto, normalizarTitulo, normalizarVaga } from "./normalizar.js";
+import { normalizarTexto, normalizarTitulo, normalizarVaga } from "./normalizar.js";
 import type { VagaBruta } from "./tipos.js";
 
 /** Vaga crua mínima; cada teste sobrescreve só o que importa. */
@@ -20,7 +20,7 @@ function bruta(parcial: Partial<VagaBruta> = {}): VagaBruta {
   };
 }
 
-describe.skipIf(!IMPLEMENTADO)("normalizarTexto", () => {
+describe("normalizarTexto", () => {
   it("passa para minúsculas e remove acentos", () => {
     expect(normalizarTexto("Desenvolvedor(a) Back-end Júnior")).toBe(
       "desenvolvedor(a) back-end junior",
@@ -55,7 +55,7 @@ describe.skipIf(!IMPLEMENTADO)("normalizarTexto", () => {
   });
 });
 
-describe.skipIf(!IMPLEMENTADO)("normalizarTitulo", () => {
+describe("normalizarTitulo", () => {
   it("remove tags entre colchetes (título real do backend-br/vagas)", () => {
     expect(
       normalizarTitulo(
@@ -82,7 +82,7 @@ describe.skipIf(!IMPLEMENTADO)("normalizarTitulo", () => {
   });
 });
 
-describe.skipIf(!IMPLEMENTADO)("normalizarVaga", () => {
+describe("normalizarVaga", () => {
   it("monta o id e preserva os campos de origem", () => {
     const v = normalizarVaga(bruta({ titulo: "  Dev Node  " }));
     expect(v.id).toBe("github:backend-br/vagas:12493");
