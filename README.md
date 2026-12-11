@@ -2,7 +2,7 @@
 
 Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repositórios de vagas no GitHub, boards públicos do Greenhouse e do Lever), filtra por perfil, dá um score para cada vaga e manda um **resumo diário no Telegram** com botões **Apliquei** / **Descartar**.
 
-**Candidatura automática** com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted): o ciclo publica a fila das melhores vagas num repositório privado, o Duet se candidata a elas (e a vagas do LinkedIn e de outros sites), registra o resultado e te manda o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
+**Candidatura automática** com o [Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted): o ciclo publica a fila das melhores vagas num repositório privado e, de madrugada, o Duet se candidata a elas, registra o resultado e te manda o resumo. Setup em [docs/duet.md](./docs/duet.md). O código em si não faz scraping de LinkedIn, Indeed, Glassdoor ou Gupy.
 
 > 🚧 Quase pronto: falta só a implementação de `normalizar` e `pontuar`, que o autor escreve à mão (veja a regra de estudo no [AGENTS.md](./AGENTS.md)). Até lá a coleta registra erro nos logs.
 
@@ -12,7 +12,7 @@ Agregador pessoal de vagas, open-source. Puxa vagas de **fontes abertas** (repos
 2. **Núcleo** (`src/core/`, funções puras): normaliza, deduplica (empresa + título nos últimos 14 dias) e pontua contra os perfis de `config/perfis.json`.
 3. **Store**: SQLite com vagas, envios e ações.
 4. **Telegram**: às 8h, até 15 vagas por tópico (DEV / Suporte), com score ≥ 40. Comando `/semana` mostra qual fonte rende.
-5. **Fila do Duet** (opcional): a cada ciclo publica `fila.json` no repo privado e importa o `candidaturas.json` que o Duet preenche.
+5. **Fila do Duet** (opcional): a cada ciclo publica `fila.json` no repo privado e importa (e esvazia) o `candidaturas.json` que o Duet preenche.
 
 ## Requisitos
 

@@ -16,14 +16,14 @@ Toda manhã chega no Telegram uma lista com as vagas novas das últimas 24h que 
 
 O radar-vagas **não controla o navegador**. O Duet não tem API; a integração é por arquivos num **repositório privado** (veja `docs/duet.md`):
 
-- `fila.json` — o ciclo publica as melhores vagas pendentes (score ≥ 40, sem ação, sem candidatura registrada) e os perfis.
-- `candidaturas.json` — o Duet registra cada candidatura (vagas da fila, LinkedIn e outros sites). O ciclo importa: `enviada` com `vagaId` vira `apliquei` em `acoes`.
+- `fila.json` — o ciclo publica as melhores vagas pendentes (score ≥ 40, sem ação, sem candidatura registrada): só id, título, empresa e link.
+- `candidaturas.json` — o Duet registra cada tentativa (`vagaId`, `status`, opcionais). O ciclo importa, completa com os dados do banco e esvazia o arquivo; `enviada` vira `apliquei` em `acoes`.
 
-O Duet se candidata pelas vagas da fila e também busca vagas no **LinkedIn e em outros sites** com os critérios de `config/perfis.json`. Isso é decisão do autor, que aceitou o risco de restrição de conta nesses sites.
+O Duet roda **1x por dia, de madrugada**, e **só se candidata às vagas da fila** (formulário, site da empresa, LinkedIn ou e-mail, conforme a vaga pedir). Ele não busca vagas por conta própria. Os arquivos são enxutos de propósito, para gastar poucos tokens.
 
 ### Fora do escopo (de propósito)
 
-- **Scraping** de LinkedIn, Indeed, Glassdoor e Gupy pelo código do radar-vagas (as fontes do código continuam só abertas). Quem navega nesses sites é o Duet.
+- **Scraping** de LinkedIn, Indeed, Glassdoor e Gupy pelo código do radar-vagas (as fontes continuam só abertas). O Duet só abre esses sites quando o link de uma vaga da fila leva até eles.
 - Burlar CAPTCHA ou outra verificação anti-robô: essas vagas ficam como `manual`.
 - Dados pessoais (CV, telefone, respostas de formulário) no repositório público ou no `fila.json`. O CV fica só no Duet.
 
@@ -208,7 +208,7 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 - [x] Publicar `fila.json` e importar `candidaturas.json` do repo privado no ciclo
 - [x] `docs/duet.md`: setup do repo privado, token e instrução da tarefa diária do Duet
 - [ ] **[autor]** Criar o repo privado, o token e a tarefa no Duet
-- [ ] Contar as candidaturas do Duet (inclusive LinkedIn) no resumo e no `/semana`
+- [ ] Mostrar as candidaturas do Duet no resumo do Telegram
 
 ### Depois do MVP (ideias, não fazer agora)
 
