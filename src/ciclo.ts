@@ -9,6 +9,8 @@ import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquiv
 import { carregarArquivoEnv, validarEnv } from "./config/env.js";
 import { IMPLEMENTADO as NORMALIZAR_IMPLEMENTADO } from "./core/normalizar.js";
 import { IMPLEMENTADO as PONTUAR_IMPLEMENTADO } from "./core/pontuar.js";
+import { criarClienteRepoFila } from "./fila/repositorio.js";
+import { sincronizarFila } from "./fila/sincronizar.js";
 import { criarFontesPadrao } from "./fontes/coletar.js";
 import { executarCiclo, type Forcar } from "./jobs/ciclo.js";
 import { executarColeta } from "./jobs/coleta.js";
@@ -47,6 +49,11 @@ async function main(): Promise<number> {
       repo,
     });
 
+    const { FILA_REPO: filaRepo, FILA_TOKEN: filaToken } = env;
+    if (!filaRepo || !filaToken) {
+      logger.info("[ciclo] fila do Duet desativada (FILA_REPO/FILA_TOKEN vazios)");
+    }
+
     const resultado = await executarCiclo({
       bot,
       repo,
@@ -74,6 +81,18 @@ async function main(): Promise<number> {
           topicos: { dev: env.TELEGRAM_TOPICO_DEV, suporte: env.TELEGRAM_TOPICO_SUPORTE },
           logger,
         }),
+      sincronizarFila:
+        filaRepo && filaToken
+          ? () =>
+              sincronizarFila({
+                cliente: criarClienteRepoFila({ repo: filaRepo, token: filaToken }),
+                repo,
+                perfis,
+                dias: env.FILA_DIAS,
+                tamanho: env.FILA_TAMANHO,
+                logger,
+              })
+          : undefined,
     });
 
     return resultado.erros.length > 0 ? 1 : 0;

@@ -3,7 +3,8 @@
  * Configura o modo GitHub Actions a partir do seu .env local:
  *   - gera DB_CHAVE (se ainda não existir) e grava no .env;
  *   - envia os segredos do Telegram e a DB_CHAVE para o repositório (gh secret set);
- *   - define as variáveis HORA_RESUMO, INTERVALO_COLETA_HORAS e CICLO_ATIVO=true.
+ *   - define as variáveis HORA_RESUMO, INTERVALO_COLETA_HORAS e CICLO_ATIVO=true;
+ *   - se FILA_REPO e FILA_TOKEN estiverem no .env, configura a fila do Claude Duet.
  *
  * Requisitos: GitHub CLI (gh) logado com acesso ao repositório.
  * Uso: npm run configurar:actions
@@ -61,10 +62,28 @@ for (const nome of SEGREDOS) {
   console.log(`✓ segredo ${nome}`);
 }
 
+const filaRepo = process.env.FILA_REPO?.trim();
+const filaToken = process.env.FILA_TOKEN?.trim();
+if (filaRepo && filaToken) {
+  gh(["secret", "set", "FILA_TOKEN"], filaToken);
+  console.log("✓ segredo FILA_TOKEN");
+} else if (filaRepo || filaToken) {
+  falhar(
+    "para a fila do Duet preencha FILA_REPO e FILA_TOKEN juntos no .env (ou deixe os dois vazios)",
+  );
+}
+
 const variaveis = {
   HORA_RESUMO: process.env.HORA_RESUMO?.trim() || "8",
   INTERVALO_COLETA_HORAS: process.env.INTERVALO_COLETA_HORAS?.trim() || "3",
   CICLO_ATIVO: "true",
+  ...(filaRepo && filaToken
+    ? {
+        FILA_REPO: filaRepo,
+        FILA_TAMANHO: process.env.FILA_TAMANHO?.trim() || "20",
+        FILA_DIAS: process.env.FILA_DIAS?.trim() || "7",
+      }
+    : {}),
 };
 for (const [nome, valor] of Object.entries(variaveis)) {
   gh(["variable", "set", nome, "--body", valor]);

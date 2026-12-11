@@ -31,6 +31,16 @@ export const envSchema = z.object({
   // Modo ciclo (GitHub Actions)
   HORA_RESUMO: inteiroEnv.pipe(z.number().int().min(0).max(23)).default(8),
   INTERVALO_COLETA_HORAS: inteiroEnv.pipe(z.number().int().min(1).max(24)).default(3),
+  // Fila do Claude Duet (repo privado). Sem FILA_REPO e FILA_TOKEN a etapa é pulada.
+  FILA_REPO: textoOpcional.pipe(
+    z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/, 'use "dono/repositorio"')
+      .optional(),
+  ),
+  FILA_TOKEN: textoOpcional,
+  FILA_TAMANHO: inteiroEnv.pipe(z.number().int().min(1).max(100)).default(20),
+  FILA_DIAS: inteiroEnv.pipe(z.number().int().min(1).max(30)).default(7),
 });
 
 export type Env = z.infer<typeof envSchema>;

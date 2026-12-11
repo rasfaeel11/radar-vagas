@@ -199,4 +199,43 @@ describe("executarCiclo", () => {
     expect(repo.lerEstado(CHAVE_ULTIMA_COLETA)).toBeNull();
     expect(repo.lerEstado(CHAVE_ULTIMO_RESUMO)).toBe("2026-11-30");
   });
+
+  it("sincroniza a fila do Duet em todo ciclo, depois da coleta, e isola a falha", async () => {
+    const { bot } = prepararBot(repo, [[]]);
+    const ordem: string[] = [];
+    const base = {
+      bot,
+      repo,
+      config: CONFIG,
+      agora: new Date("2026-11-30T10:00:00Z"), // 07:00 em Recife, sem resumo
+      logger: loggerMudo,
+      coletar: async () => {
+        ordem.push("coleta");
+      },
+      resumir: async () => {},
+    };
+
+    const ok = await executarCiclo({
+      ...base,
+      sincronizarFila: async () => {
+        ordem.push("fila");
+      },
+    });
+    expect(ok).toMatchObject({ coletou: true, sincronizouFila: true, erros: [] });
+    expect(ordem).toEqual(["coleta", "fila"]);
+
+    const { bot: bot2 } = prepararBot(repo, [[]]);
+    const falha = await executarCiclo({
+      ...base,
+      bot: bot2,
+      sincronizarFila: async () => {
+        throw new Error("HTTP 401");
+      },
+    });
+    expect(falha).toMatchObject({ sincronizouFila: false, erros: ["fila"] });
+
+    const { bot: bot3 } = prepararBot(repo, [[]]);
+    const semFila = await executarCiclo({ ...base, bot: bot3 });
+    expect(semFila.sincronizouFila).toBe(false);
+  });
 });

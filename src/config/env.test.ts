@@ -32,6 +32,8 @@ describe("validarEnv", () => {
       BACKUP_MANTER: 7,
       HORA_RESUMO: 8,
       INTERVALO_COLETA_HORAS: 3,
+      FILA_TAMANHO: 20,
+      FILA_DIAS: 7,
     });
   });
 
@@ -73,5 +75,23 @@ describe("validarEnv", () => {
   it("valida BACKUP_MANTER como inteiro ≥ 1", () => {
     expect(validarEnv(envValido({ BACKUP_MANTER: "14" })).BACKUP_MANTER).toBe(14);
     expect(() => validarEnv(envValido({ BACKUP_MANTER: "0" }))).toThrow(/BACKUP_MANTER/);
+  });
+
+  it("fila do Duet: opcional, vazio vira undefined e FILA_REPO precisa ser dono/repo", () => {
+    const vazio = validarEnv(envValido({ FILA_REPO: "", FILA_TOKEN: "" }));
+    expect(vazio.FILA_REPO).toBeUndefined();
+    expect(vazio.FILA_TOKEN).toBeUndefined();
+
+    const env = validarEnv(
+      envValido({ FILA_REPO: "rafael/radar-fila", FILA_TOKEN: "github_pat_x", FILA_TAMANHO: "30" }),
+    );
+    expect(env).toMatchObject({
+      FILA_REPO: "rafael/radar-fila",
+      FILA_TOKEN: "github_pat_x",
+      FILA_TAMANHO: 30,
+    });
+    expect(() =>
+      validarEnv(envValido({ FILA_REPO: "https://github.com/rafael/radar-fila" })),
+    ).toThrow(/FILA_REPO/);
   });
 });

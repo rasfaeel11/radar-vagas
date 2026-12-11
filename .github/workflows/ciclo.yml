@@ -40,6 +40,11 @@ jobs:
       TELEGRAM_TOPICO_SUPORTE: ${{ secrets.TELEGRAM_TOPICO_SUPORTE }}
       HORA_RESUMO: ${{ vars.HORA_RESUMO || '8' }}
       INTERVALO_COLETA_HORAS: ${{ vars.INTERVALO_COLETA_HORAS || '3' }}
+      # Fila do Claude Duet (opcional, docs/duet.md)
+      FILA_REPO: ${{ vars.FILA_REPO }}
+      FILA_TOKEN: ${{ secrets.FILA_TOKEN }}
+      FILA_TAMANHO: ${{ vars.FILA_TAMANHO || '20' }}
+      FILA_DIAS: ${{ vars.FILA_DIAS || '7' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,7 +58,7 @@ jobs:
         id: restaurar
         run: node dist/dados.js baixar
 
-      - name: Ciclo (Telegram, coleta, resumo)
+      - name: Ciclo (Telegram, coleta, resumo, fila do Duet)
         env:
           FORCAR: ${{ inputs.forcar || 'nada' }}
         run: node dist/ciclo.js

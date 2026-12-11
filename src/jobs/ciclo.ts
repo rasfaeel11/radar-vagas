@@ -7,7 +7,9 @@ import { criarLoggerConsole, type Logger } from "./logger.js";
  * curta e periódica (ex.: GitHub Actions a cada 15 min) que:
  * 1. processa os cliques e comandos pendentes no Telegram;
  * 2. coleta, se já passou o intervalo desde a última coleta;
- * 3. envia o resumo, se já passou da hora do resumo e ele ainda não saiu hoje.
+ * 3. envia o resumo, se já passou da hora do resumo e ele ainda não saiu hoje;
+ * 4. sincroniza a fila do Claude Duet (se configurada): importa as candidaturas
+ *    e publica as melhores vagas pendentes. Roda em todo ciclo.
  *
  * As decisões usam o estado gravado no banco, então atrasos ou execuções
  * puladas do agendador não fazem perder coleta nem resumo.
@@ -126,6 +128,8 @@ export interface OpcoesCiclo {
   config: ConfigCiclo;
   coletar: () => Promise<unknown>;
   resumir: () => Promise<unknown>;
+  /** Fila do Duet; omitida quando FILA_REPO/FILA_TOKEN não estão configurados. */
+  sincronizarFila?: () => Promise<unknown>;
   agora?: Date;
   forcar?: Forcar;
   logger?: Logger;
@@ -135,6 +139,7 @@ export interface ResultadoCiclo {
   atualizacoes: ResultadoAtualizacoes | null;
   coletou: boolean;
   resumiu: boolean;
+  sincronizouFila: boolean;
   /** Etapas que falharam (as outras continuam rodando). */
   erros: string[];
 }
@@ -193,5 +198,16 @@ export async function executarCiclo(opcoes: OpcoesCiclo): Promise<ResultadoCiclo
     }
   }
 
-  return { atualizacoes, coletou, resumiu, erros };
+  let sincronizouFila = false;
+  if (opcoes.sincronizarFila) {
+    try {
+      await opcoes.sincronizarFila();
+      sincronizouFila = true;
+    } catch (erro) {
+      erros.push("fila");
+      logger.error("[ciclo] falha ao sincronizar a fila do Duet", erro);
+    }
+  }
+
+  return { atualizacoes, coletou, resumiu, sincronizouFila, erros };
 }
