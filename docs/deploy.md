@@ -41,7 +41,7 @@ gh workflow run ciclo.yml -f forcar=tudo
 gh run watch
 ```
 
-`forcar` aceita `nada`, `coleta`, `resumo` ou `tudo`. Também dá para disparar pela aba **Actions → ciclo → Run workflow**.
+`forcar` aceita `nada`, `coleta`, `resumo` ou `tudo`. Para buscar vagas mais antigas que 24h (por exemplo, na primeira vez ou depois de uma pausa), use `dias`: `gh workflow run ciclo.yml -f forcar=tudo -f dias=7`. Vagas que já estão no banco não voltam. Também dá para disparar pela aba **Actions → ciclo → Run workflow**.
 
 ### Segurança dos dados
 

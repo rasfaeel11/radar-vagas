@@ -154,4 +154,11 @@ describe("validarEnv", () => {
   it("exige ao menos um aviso (e-mail ou Telegram)", () => {
     expect(() => validarEnv(envValido(SEM_TELEGRAM))).toThrow(/ao menos um aviso/);
   });
+
+  it("JANELA_COLETA_DIAS: opcional, inteiro de 1 a 30", () => {
+    expect(validarEnv(envValido({ JANELA_COLETA_DIAS: "" })).JANELA_COLETA_DIAS).toBeUndefined();
+    expect(validarEnv(envValido({ JANELA_COLETA_DIAS: "7" })).JANELA_COLETA_DIAS).toBe(7);
+    expect(() => validarEnv(envValido({ JANELA_COLETA_DIAS: "0" }))).toThrow(/JANELA_COLETA_DIAS/);
+    expect(() => validarEnv(envValido({ JANELA_COLETA_DIAS: "60" }))).toThrow(/JANELA_COLETA_DIAS/);
+  });
 });

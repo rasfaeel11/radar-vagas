@@ -67,7 +67,13 @@ async function main(): Promise<number> {
         timezone: env.TZ,
       },
       coletar: async () => {
-        await executarColeta({ fontes, perfis, repo, logger });
+        await executarColeta({
+          fontes,
+          perfis,
+          repo,
+          logger,
+          janelaColetaHoras: env.JANELA_COLETA_DIAS ? env.JANELA_COLETA_DIAS * 24 : undefined,
+        });
       },
       resumir: () =>
         executarResumo({
