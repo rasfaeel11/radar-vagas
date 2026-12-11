@@ -26,7 +26,7 @@ cp .env.example .env   # preencha os tokens e IDs (passo a passo abaixo)
 ```
 
 - `config/perfis.json`: termos, níveis e modalidades de cada perfil.
-- `config/empresas.json`: slugs das empresas no Greenhouse e no Lever.
+- `config/empresas.json`: slugs das empresas no Greenhouse, no Lever e no Pandapé (InfoJobs: o subdomínio de `{slug}.pandape.infojobs.com.br`).
 - `config/repos.json`: repositórios de vagas do GitHub.
 
 ### Resumo por e-mail (recomendado)

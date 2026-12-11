@@ -45,6 +45,8 @@ export const empresaSchema = z.object({
 export const empresasConfigSchema = z.object({
   greenhouse: z.array(empresaSchema),
   lever: z.array(empresaSchema),
+  /** Pandapé (InfoJobs): slug é o subdomínio de `{slug}.pandape.infojobs.com.br`. */
+  pandape: z.array(empresaSchema).default([]),
 });
 
 export const reposConfigSchema = z.object({

@@ -3,6 +3,7 @@ import type { VagaBruta } from "../core/tipos.js";
 import { criarFontesGithub } from "./github.js";
 import { criarFontesGreenhouse } from "./greenhouse.js";
 import { criarFontesLever } from "./lever.js";
+import { criarFontesPandape } from "./pandape.js";
 import type { AdaptadorFonte, ErroColeta, FetchFn, ResultadoColeta } from "./tipos.js";
 
 export interface OpcoesFontesPadrao {
@@ -23,6 +24,9 @@ export function criarFontesPadrao(opcoes: OpcoesFontesPadrao): AdaptadorFonte[] 
       fetchFn: opcoes.fetchFn,
     }),
     ...criarFontesLever(opcoes.empresas.lever, {
+      fetchFn: opcoes.fetchFn,
+    }),
+    ...criarFontesPandape(opcoes.empresas.pandape, {
       fetchFn: opcoes.fetchFn,
     }),
   ];

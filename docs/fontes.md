@@ -68,3 +68,13 @@ Levantamento feito em **2026-11-19**. Contagem = issues abertas atualizadas nos 
 - Testado com `neon` (11 vagas).
 - Campos úteis: `id`, `text` (título), `hostedUrl`, `createdAt` (**epoch em ms**), `descriptionPlain`, `workplaceType` (`remote` / `hybrid` / `onsite`), `categories.location`, `categories.commitment` (`CLT`, ...), `country`.
 - Não tem nome da empresa: usar o slug/nome do `config/empresas.json`.
+
+## Pandapé (InfoJobs)
+
+Página pública de vagas de cada empresa em `https://{slug}.pandape.infojobs.com.br/` (ex.: `drumattos`). Não há API JSON: o adaptador lê o HTML.
+
+- `robots.txt`: `Allow: /`, só `Disallow: /Apply/` (o adaptador não toca em `/Apply/`).
+- Listagem: 20 cards por página, mais recentes primeiro, `?PageNumber=N`; o campo oculto `IsLast` diz se é a última. Cada card (`a.card-vacancy`, `href="/Detail/{id}"`) tem título no `title` do `h3` e campos marcados por ícone: `icon-location-pin-1` (local), `icon-buildings` (Presencial/Remoto/Híbrido), `icon-sheet` (contrato), `icon-clock` (jornada).
+- Data só com dia e mês (`11 dez`): o ano é deduzido, e a janela de coleta é comparada por dia (UTC−3).
+- Detalhe `/Detail/{id}`: a descrição fica em `#description`, até `#Requirements`.
+- Encontrar o slug: é o subdomínio do link da vaga no InfoJobs/Pandapé.

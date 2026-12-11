@@ -59,6 +59,7 @@ describe("criarFontesPadrao", () => {
       empresas: {
         greenhouse: [{ slug: "wildlifestudios", nome: "Wildlife Studios" }],
         lever: [{ slug: "neon", nome: "Neon" }],
+        pandape: [{ slug: "drumattos", nome: "Grupo Drumattos" }],
       },
     });
 
@@ -67,6 +68,7 @@ describe("criarFontesPadrao", () => {
       "github:frontendbr/vagas",
       "greenhouse:wildlifestudios",
       "lever:neon",
+      "pandape:drumattos",
     ]);
   });
 });

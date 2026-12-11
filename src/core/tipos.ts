@@ -1,4 +1,4 @@
-export type NomeFonte = "github" | "greenhouse" | "lever";
+export type NomeFonte = "github" | "greenhouse" | "lever" | "pandape";
 
 export type Nivel = "estagio" | "junior" | "pleno" | "senior" | "especialista" | "desconhecido";
 
