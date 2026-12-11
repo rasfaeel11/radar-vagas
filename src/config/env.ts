@@ -55,6 +55,8 @@ export const envSchema = z
     // Modo ciclo (GitHub Actions)
     HORA_RESUMO: inteiroEnv.pipe(z.number().int().min(0).max(23)).default(8),
     INTERVALO_COLETA_HORAS: inteiroEnv.pipe(z.number().int().min(1).max(24)).default(3),
+    // Busca extra (execução manual): quantos dias para trás a coleta olha. Vazio = 24h.
+    JANELA_COLETA_DIAS: inteiroOpcional.pipe(z.number().int().min(1).max(30).optional()),
     // Fila do Claude Duet (repo privado). Sem FILA_REPO e FILA_TOKEN a etapa é pulada.
     FILA_REPO: textoOpcional.pipe(
       z

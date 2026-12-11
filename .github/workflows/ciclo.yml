@@ -14,6 +14,10 @@ on:
         type: choice
         default: nada
         options: [nada, coleta, resumo, tudo]
+      dias:
+        description: "Coletar vagas dos últimos N dias (1 a 30; vazio = 24h)"
+        type: string
+        default: ""
 
 permissions:
   contents: write # push do branch "dados"
@@ -68,6 +72,7 @@ jobs:
       - name: Ciclo (Telegram, coleta, resumo por e-mail/Telegram, fila do Duet)
         env:
           FORCAR: ${{ inputs.forcar || 'nada' }}
+          JANELA_COLETA_DIAS: ${{ inputs.dias }}
         run: node dist/ciclo.js
 
       - name: Salvar banco no branch dados
