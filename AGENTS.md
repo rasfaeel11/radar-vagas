@@ -16,10 +16,10 @@ Toda manhã chega no Telegram uma lista com as vagas novas das últimas 24h que 
 
 O radar-vagas **não controla o navegador**. O Duet não tem API; a integração é por arquivos num **repositório privado** (veja `docs/duet.md`):
 
-- `fila.json` — o ciclo publica as melhores vagas pendentes (score ≥ 40, sem ação, sem candidatura registrada): só id, título, empresa e link.
+- `fila.json` — o ciclo publica as melhores vagas pendentes (score ≥ 40, sem ação, sem candidatura registrada): id, título, empresa, link, perfil e o e-mail de envio do CV quando a descrição pedir.
 - `candidaturas.json` — o Duet registra cada tentativa (`vagaId`, `status`, opcionais). O ciclo importa, completa com os dados do banco e esvazia o arquivo; `enviada` vira `apliquei` em `acoes`.
 
-O Duet roda **1x por dia, de madrugada**, e **só se candidata às vagas da fila** (formulário, site da empresa, LinkedIn ou e-mail, conforme a vaga pedir). Ele não busca vagas por conta própria. Os arquivos são enxutos de propósito, para gastar poucos tokens.
+O Duet **prepara as candidaturas de madrugada** (rascunho de e-mail quando a vaga pede CV por e-mail, lista de formulários e `manual` para o resto) e **envia só depois do ok do autor, de manhã**. Ele trabalha só nas vagas da fila e não busca vagas por conta própria. Os arquivos são enxutos de propósito, para gastar poucos tokens.
 
 ### Fora do escopo (de propósito)
 
