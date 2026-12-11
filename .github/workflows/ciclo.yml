@@ -1,5 +1,6 @@
-# Roda o radar-vagas sem servidor: a cada 15 min processa os cliques do Telegram,
-# coleta a cada INTERVALO_COLETA_HORAS e envia o resumo às HORA_RESUMO (America/Recife).
+# Roda o radar-vagas sem servidor: a cada 15 min processa os cliques do Telegram (se houver),
+# coleta a cada INTERVALO_COLETA_HORAS e envia o resumo (e-mail e/ou Telegram) às
+# HORA_RESUMO (America/Recife).
 # O banco fica criptografado no branch "dados". Configuração: docs/deploy.md.
 name: ciclo
 
@@ -38,6 +39,12 @@ jobs:
       TELEGRAM_USER_ID: ${{ secrets.TELEGRAM_USER_ID }}
       TELEGRAM_TOPICO_DEV: ${{ secrets.TELEGRAM_TOPICO_DEV }}
       TELEGRAM_TOPICO_SUPORTE: ${{ secrets.TELEGRAM_TOPICO_SUPORTE }}
+      # Resumo por e-mail (opcional; pelo menos e-mail ou Telegram)
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      SMTP_PORTA: ${{ vars.SMTP_PORTA }}
+      SMTP_USUARIO: ${{ secrets.SMTP_USUARIO }}
+      SMTP_SENHA: ${{ secrets.SMTP_SENHA }}
+      EMAIL_PARA: ${{ secrets.EMAIL_PARA }}
       HORA_RESUMO: ${{ vars.HORA_RESUMO || '8' }}
       INTERVALO_COLETA_HORAS: ${{ vars.INTERVALO_COLETA_HORAS || '3' }}
       # Fila do Claude Duet (opcional, docs/duet.md)
@@ -58,7 +65,7 @@ jobs:
         id: restaurar
         run: node dist/dados.js baixar
 
-      - name: Ciclo (Telegram, coleta, resumo, fila do Duet)
+      - name: Ciclo (Telegram, coleta, resumo por e-mail/Telegram, fila do Duet)
         env:
           FORCAR: ${{ inputs.forcar || 'nada' }}
         run: node dist/ciclo.js

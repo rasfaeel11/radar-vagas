@@ -6,44 +6,145 @@ const inteiroEnv = z
   .regex(/^-?\d+$/, "deve ser um número inteiro")
   .transform((v) => Number(v));
 
-const textoNaoVazio = z.string().trim().min(1, "não pode ser vazio");
-
 const textoOpcional = z
   .string()
   .trim()
   .transform((v) => (v === "" ? undefined : v))
   .optional();
 
-export const envSchema = z.object({
-  GITHUB_TOKEN: textoOpcional,
-  TELEGRAM_BOT_TOKEN: textoNaoVazio,
-  TELEGRAM_CHAT_ID: inteiroEnv,
-  TELEGRAM_USER_ID: inteiroEnv,
-  TELEGRAM_TOPICO_DEV: inteiroEnv,
-  TELEGRAM_TOPICO_SUPORTE: inteiroEnv,
-  DB_PATH: z.string().trim().min(1).default("./data/radar.db"),
-  TZ: z.string().trim().min(1).default("America/Recife"),
-  CRON_RESUMO: z.string().trim().min(1).default("0 8 * * *"),
-  CRON_COLETA: z.string().trim().min(1).default("0 */3 * * *"),
-  CRON_BACKUP: z.string().trim().min(1).default("30 3 * * *"),
-  BACKUP_DIR: z.string().trim().min(1).default("./data/backups"),
-  BACKUP_MANTER: inteiroEnv.pipe(z.number().int().min(1, "deve ser ≥ 1")).default(7),
-  // Modo ciclo (GitHub Actions)
-  HORA_RESUMO: inteiroEnv.pipe(z.number().int().min(0).max(23)).default(8),
-  INTERVALO_COLETA_HORAS: inteiroEnv.pipe(z.number().int().min(1).max(24)).default(3),
-  // Fila do Claude Duet (repo privado). Sem FILA_REPO e FILA_TOKEN a etapa é pulada.
-  FILA_REPO: textoOpcional.pipe(
-    z
-      .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/, 'use "dono/repositorio"')
-      .optional(),
-  ),
-  FILA_TOKEN: textoOpcional,
-  FILA_TAMANHO: inteiroEnv.pipe(z.number().int().min(1).max(100)).default(20),
-  FILA_DIAS: inteiroEnv.pipe(z.number().int().min(1).max(30)).default(7),
-});
+const inteiroOpcional = textoOpcional.pipe(
+  z
+    .string()
+    .regex(/^-?\d+$/, "deve ser um número inteiro")
+    .transform((v) => Number(v))
+    .optional(),
+);
+
+const CAMPOS_TELEGRAM = [
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_CHAT_ID",
+  "TELEGRAM_USER_ID",
+  "TELEGRAM_TOPICO_DEV",
+  "TELEGRAM_TOPICO_SUPORTE",
+] as const;
+
+const CAMPOS_EMAIL = ["SMTP_USUARIO", "SMTP_SENHA"] as const;
+
+export const envSchema = z
+  .object({
+    GITHUB_TOKEN: textoOpcional,
+    // Telegram (opcional): preencha os cinco ou nenhum
+    TELEGRAM_BOT_TOKEN: textoOpcional,
+    TELEGRAM_CHAT_ID: inteiroOpcional,
+    TELEGRAM_USER_ID: inteiroOpcional,
+    TELEGRAM_TOPICO_DEV: inteiroOpcional,
+    TELEGRAM_TOPICO_SUPORTE: inteiroOpcional,
+    // Resumo por e-mail (opcional): SMTP_USUARIO e SMTP_SENHA juntos ativam
+    SMTP_HOST: textoOpcional.pipe(z.string().default("smtp.gmail.com")),
+    SMTP_PORTA: inteiroOpcional.pipe(z.number().int().min(1).max(65535).default(465)),
+    SMTP_USUARIO: textoOpcional,
+    SMTP_SENHA: textoOpcional,
+    EMAIL_PARA: textoOpcional.pipe(z.email("deve ser um e-mail válido").optional()),
+    DB_PATH: z.string().trim().min(1).default("./data/radar.db"),
+    TZ: z.string().trim().min(1).default("America/Recife"),
+    CRON_RESUMO: z.string().trim().min(1).default("0 8 * * *"),
+    CRON_COLETA: z.string().trim().min(1).default("0 */3 * * *"),
+    CRON_BACKUP: z.string().trim().min(1).default("30 3 * * *"),
+    BACKUP_DIR: z.string().trim().min(1).default("./data/backups"),
+    BACKUP_MANTER: inteiroEnv.pipe(z.number().int().min(1, "deve ser ≥ 1")).default(7),
+    // Modo ciclo (GitHub Actions)
+    HORA_RESUMO: inteiroEnv.pipe(z.number().int().min(0).max(23)).default(8),
+    INTERVALO_COLETA_HORAS: inteiroEnv.pipe(z.number().int().min(1).max(24)).default(3),
+    // Fila do Claude Duet (repo privado). Sem FILA_REPO e FILA_TOKEN a etapa é pulada.
+    FILA_REPO: textoOpcional.pipe(
+      z
+        .string()
+        .regex(/^[\w.-]+\/[\w.-]+$/, 'use "dono/repositorio"')
+        .optional(),
+    ),
+    FILA_TOKEN: textoOpcional,
+    FILA_TAMANHO: inteiroEnv.pipe(z.number().int().min(1).max(100)).default(20),
+    FILA_DIAS: inteiroEnv.pipe(z.number().int().min(1).max(30)).default(7),
+  })
+  .superRefine((env, ctx) => {
+    /** Um grupo de campos vale inteiro ou vazio; pela metade é erro em cada campo faltante. */
+    const situacao = (campos: readonly (keyof typeof env)[], grupo: string) => {
+      const faltando = campos.filter((c) => env[c] === undefined);
+      if (faltando.length === 0) return "completo";
+      if (faltando.length === campos.length) return "vazio";
+      for (const campo of faltando) {
+        ctx.addIssue({
+          code: "custom",
+          path: [campo],
+          message: `falta preencher (${grupo} configurado pela metade)`,
+        });
+      }
+      return "incompleto";
+    };
+
+    const telegram = situacao(CAMPOS_TELEGRAM, "Telegram");
+    const email = situacao(CAMPOS_EMAIL, "e-mail");
+    if (telegram === "vazio" && email === "vazio") {
+      ctx.addIssue({
+        code: "custom",
+        path: [],
+        message:
+          "configure ao menos um aviso: e-mail (SMTP_USUARIO e SMTP_SENHA) ou Telegram (TELEGRAM_*)",
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
+
+export interface ConfigTelegram {
+  token: string;
+  chatId: number;
+  userId: number;
+  topicos: Record<string, number>;
+}
+
+export interface ConfigEmail {
+  host: string;
+  porta: number;
+  usuario: string;
+  senha: string;
+  /** Destinatário do resumo; por padrão o próprio SMTP_USUARIO. */
+  para: string;
+}
+
+/** Configuração do Telegram, ou `null` se não foi preenchida. */
+export function configTelegram(env: Env): ConfigTelegram | null {
+  const {
+    TELEGRAM_BOT_TOKEN: token,
+    TELEGRAM_CHAT_ID: chatId,
+    TELEGRAM_USER_ID: userId,
+    TELEGRAM_TOPICO_DEV: dev,
+    TELEGRAM_TOPICO_SUPORTE: suporte,
+  } = env;
+  if (
+    token === undefined ||
+    chatId === undefined ||
+    userId === undefined ||
+    dev === undefined ||
+    suporte === undefined
+  ) {
+    return null;
+  }
+  return { token, chatId, userId, topicos: { dev, suporte } };
+}
+
+/** Configuração do resumo por e-mail, ou `null` se não foi preenchida. */
+export function configEmail(env: Env): ConfigEmail | null {
+  const { SMTP_USUARIO: usuario, SMTP_SENHA: senha } = env;
+  if (usuario === undefined || senha === undefined) return null;
+  return {
+    host: env.SMTP_HOST,
+    porta: env.SMTP_PORTA,
+    usuario,
+    senha,
+    para: env.EMAIL_PARA ?? usuario,
+  };
+}
 
 /**
  * Carrega o arquivo `.env` (se existir) para `process.env` usando a API nativa do Node 22+.

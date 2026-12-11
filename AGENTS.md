@@ -8,9 +8,9 @@ Instruções para **qualquer agente de IA** (Claude, Codex, Copilot, Gemini, Cur
 
 ## 1. O que é
 
-Agregador pessoal de vagas. Puxa vagas de **fontes abertas**, filtra pelo perfil, dá um **score** para cada uma e manda um **resumo diário no Telegram**. A **candidatura é automática**, feita pelo **Claude Duet** (agente da Anthropic com navegador próprio), que lê a fila de vagas num repositório privado do GitHub.
+Agregador pessoal de vagas. Puxa vagas de **fontes abertas**, filtra pelo perfil, dá um **score** para cada uma e manda um **resumo diário por e-mail** (Telegram é opcional). A **candidatura é automática**, feita pelo **Claude Duet** (agente da Anthropic com navegador próprio), que lê a fila de vagas num repositório privado do GitHub.
 
-Toda manhã chega no Telegram uma lista com as vagas novas das últimas 24h que passaram no filtro, ordenadas por score. Cada vaga tem os botões **Apliquei** e **Descartar**. O que é clicado fica registrado, e isso substitui a planilha de acompanhamento.
+Toda manhã chega um e-mail com as vagas novas das últimas 24h que passaram no filtro, ordenadas por score (com o e-mail de candidatura quando a vaga pede currículo por e-mail). Quem usar o Telegram recebe as mesmas vagas lá, com os botões **Apliquei** e **Descartar**; o que é clicado fica registrado.
 
 ### Candidatura automática (Claude Duet)
 
@@ -51,7 +51,7 @@ src/
   core/        funções puras: normalizar, deduplicar, pontuar. Sem I/O.
   fontes/      um adaptador por fonte (github.ts, greenhouse.ts, lever.ts)
   store/       SQLite (better-sqlite3): vagas, envios, acoes
-  notificar/   bot do Telegram (resumo diário + botões)
+  notificar/   resumo diário por e-mail (nodemailer/SMTP) e bot do Telegram (botões)
   jobs/        coleta agendada (node-cron), resumo e ciclo (modo GitHub Actions)
   fila/        fila de candidatura do Duet (repo privado: fila.json e candidaturas.json)
 config/
@@ -103,7 +103,13 @@ Mesma **empresa** + **título normalizado** (minúsculas, sem acento, sem "vaga 
 
 A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja **≥ 40**. Pontuar deve devolver também os **motivos** (lista legível de por que ganhou/perdeu pontos).
 
-### Telegram
+### Resumo por e-mail
+
+- Às **8h** (modo GitHub Actions), um e-mail só com até **15 vagas por perfil**, cada uma com título, empresa, modalidade, score, os 2 primeiros motivos, o e-mail de candidatura (se a vaga pedir) e o link.
+- SMTP via `nodemailer` (Gmail com senha de app por padrão). Sem vaga nova, nenhum e-mail sai.
+- Com Telegram também ativo, o e-mail sai primeiro e o Telegram registra os envios (as duas saídas mostram as mesmas vagas).
+
+### Telegram (opcional)
 
 - Grupo privado com **Tópicos** ativados: tópico "DEV" e tópico "Suporte". Envio com `message_thread_id` (IDs no `.env`).
 - Resumo diário às **8h**: até **15 vagas por tópico**, cada uma com título, empresa, modalidade, score, os 2 primeiros motivos e o link.
