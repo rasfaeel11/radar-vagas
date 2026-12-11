@@ -1,7 +1,5 @@
 import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquivos.js";
 import { carregarArquivoEnv, validarEnv } from "./config/env.js";
-import { IMPLEMENTADO as NORMALIZAR_IMPLEMENTADO } from "./core/normalizar.js";
-import { IMPLEMENTADO as PONTUAR_IMPLEMENTADO } from "./core/pontuar.js";
 import { criarFontesPadrao } from "./fontes/coletar.js";
 import { iniciarAgendador } from "./jobs/agendador.js";
 import { executarColeta } from "./jobs/coleta.js";
@@ -16,12 +14,6 @@ async function iniciar(): Promise<void> {
 
   carregarArquivoEnv();
   const env = validarEnv();
-
-  if (!NORMALIZAR_IMPLEMENTADO || !PONTUAR_IMPLEMENTADO) {
-    logger.warn(
-      "[app] atenção: normalizar e/ou pontuar ainda não foram implementados (regra de estudo); a coleta falhará até serem implementados",
-    );
-  }
 
   const perfis = carregarPerfis();
   const empresas = carregarEmpresas();
