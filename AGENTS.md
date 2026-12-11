@@ -8,17 +8,24 @@ Instruções para **qualquer agente de IA** (Claude, Codex, Copilot, Gemini, Cur
 
 ## 1. O que é
 
-Agregador pessoal de vagas. Puxa vagas de **fontes abertas**, filtra pelo perfil, dá um **score** para cada uma e manda um **resumo diário no Telegram**. A candidatura continua manual.
+Agregador pessoal de vagas. Puxa vagas de **fontes abertas**, filtra pelo perfil, dá um **score** para cada uma e manda um **resumo diário no Telegram**. A **candidatura é automática**, feita pelo **Claude Duet** (agente da Anthropic com navegador próprio), que lê a fila de vagas num repositório privado do GitHub.
 
 Toda manhã chega no Telegram uma lista com as vagas novas das últimas 24h que passaram no filtro, ordenadas por score. Cada vaga tem os botões **Apliquei** e **Descartar**. O que é clicado fica registrado, e isso substitui a planilha de acompanhamento.
 
+### Candidatura automática (Claude Duet)
+
+O radar-vagas **não controla o navegador**. O Duet não tem API; a integração é por arquivos num **repositório privado** (veja `docs/duet.md`):
+
+- `fila.json` — o ciclo publica as melhores vagas pendentes (score ≥ 40, sem ação, sem candidatura registrada) e os perfis.
+- `candidaturas.json` — o Duet registra cada candidatura (vagas da fila, LinkedIn e outros sites). O ciclo importa: `enviada` com `vagaId` vira `apliquei` em `acoes`.
+
+O Duet se candidata pelas vagas da fila e também busca vagas no **LinkedIn e em outros sites** com os critérios de `config/perfis.json`. Isso é decisão do autor, que aceitou o risco de restrição de conta nesses sites.
+
 ### Fora do escopo (de propósito)
 
-- Scraping de LinkedIn, Indeed, Glassdoor e Gupy (proíbem nos termos de uso e bloqueiam).
-- Candidatura automática.
-- LinkedIn em geral: acompanhado manualmente pelos alertas do próprio site.
-
-**Agentes: não proponham nem implementem nada disso.**
+- **Scraping** de LinkedIn, Indeed, Glassdoor e Gupy pelo código do radar-vagas (as fontes do código continuam só abertas). Quem navega nesses sites é o Duet.
+- Burlar CAPTCHA ou outra verificação anti-robô: essas vagas ficam como `manual`.
+- Dados pessoais (CV, telefone, respostas de formulário) no repositório público ou no `fila.json`. O CV fica só no Duet.
 
 ---
 
@@ -52,6 +59,7 @@ src/
   store/       SQLite (better-sqlite3): vagas, envios, acoes
   notificar/   bot do Telegram (resumo diário + botões)
   jobs/        coleta agendada (node-cron), resumo e ciclo (modo GitHub Actions)
+  fila/        fila de candidatura do Duet (repo privado: fila.json e candidaturas.json)
 config/
   perfis.json      perfis "dev" e "suporte"
   empresas.json    empresas do Greenhouse e do Lever (preenchido à mão)
@@ -192,6 +200,15 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 - [x] Escolher onde rodar: **GitHub Actions** (`ciclo.yml` a cada 15 min, banco criptografado no branch `dados`); modo servidor 24h segue disponível (`docs/deploy.md`)
 - [x] Backup do SQLite (diário via `CRON_BACKUP`, rotação, `npm run backup`)
 - [x] Documentar setup do bot e do grupo com Tópicos no README
+
+### Fase 8 — Candidatura automática (Claude Duet)
+
+- [x] Atualizar escopo (AGENTS.md, README)
+- [x] Tabela `candidaturas` e consulta da fila
+- [x] Publicar `fila.json` e importar `candidaturas.json` do repo privado no ciclo
+- [x] `docs/duet.md`: setup do repo privado, token e instrução da tarefa diária do Duet
+- [ ] **[autor]** Criar o repo privado, o token e a tarefa no Duet
+- [ ] Contar as candidaturas do Duet (inclusive LinkedIn) no resumo e no `/semana`
 
 ### Depois do MVP (ideias, não fazer agora)
 
