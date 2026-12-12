@@ -1,4 +1,4 @@
-# Roda o radar-vagas sem servidor: a cada 15 min processa os cliques do Telegram (se houver),
+# Roda o radar-vagas sem servidor: processa os cliques do Telegram (se houver),
 # coleta a cada INTERVALO_COLETA_HORAS e envia o resumo (e-mail e/ou Telegram) às
 # HORA_RESUMO (America/Recife).
 # O banco fica criptografado no branch "dados". Configuração: docs/deploy.md.
@@ -6,7 +6,18 @@ name: ciclo
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # O GitHub não cumpre o "a cada 15 min": em dez/2026 disparou 1 ou 2 vezes por dia.
+    # Por isso há também horários fixos (UTC, Recife = UTC−3), longe da hora cheia, que é
+    # quando o agendador mais atrasa. Rodadas a mais não fazem mal: o estado no banco
+    # decide se coleta ou resume, e o grupo de concorrência evita duas ao mesmo tempo.
+    # Os horários do resumo supõem HORA_RESUMO=8; se mudar a variável, mude-os também.
+    - cron: "*/15 * * * *" # cliques do Telegram (se usar)
+    - cron: "23 2-23/3 * * *" # coleta: 23:23, 2:23, 5:23, 8:23, 11:23, 14:23, 17:23, 20:23
+    - cron: "7 11 * * *" # resumo: 8:07
+    - cron: "41 11 * * *" # resumo: 8:41
+    - cron: "13 12 * * *" # resumo: 9:13
+    - cron: "47 12 * * *" # resumo: 9:47
+    - cron: "19 13 * * *" # resumo: 10:19
   workflow_dispatch:
     inputs:
       forcar:
