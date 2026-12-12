@@ -1,0 +1,55 @@
+{
+  "data": [
+    {
+      "id": 9100001,
+      "companyId": 501,
+      "name": "Desenvolvedor(a) Backend Júnior - Node.js",
+      "description": "<p>Venha construir APIs com <strong>TypeScript</strong> e PostgreSQL.</p><p>Benefícios &amp; VR.</p>",
+      "careerPageId": 801,
+      "careerPageName": "Empresa Exemplo Tech",
+      "careerPageLogo": "https://exemplo.invalid/logo.png",
+      "careerPageUrl": "",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-12-11T14:00:00.000Z",
+      "applicationDeadline": "2027-01-10",
+      "isRemoteWork": false,
+      "city": "Recife",
+      "state": "Pernambuco",
+      "workplaceType": "hybrid",
+      "jobUrl": "https://exemplotech.gupy.io/job/9100001?jobBoardSource=gupy_portal"
+    },
+    {
+      "id": 9100002,
+      "name": "Analista de Suporte N1",
+      "description": "Atendimento a usuários e chamados.",
+      "careerPageName": "Outra Empresa",
+      "type": "vacancy_legal_entity",
+      "publishedDate": "2026-12-10T09:00:00.000Z",
+      "isRemoteWork": true,
+      "city": "",
+      "state": "",
+      "jobUrl": "https://outra.gupy.io/job/9100002?jobBoardSource=gupy_portal"
+    },
+    {
+      "id": 9100003,
+      "name": "Desenvolvedor Pleno",
+      "careerPageName": "Confidencial",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-12-11T10:00:00.000Z",
+      "workplaceType": "remote",
+      "jobUrl": "https://confidencial.gupy.io/job/9100003"
+    },
+    {
+      "id": 9100004,
+      "name": "Desenvolvedor Antigo",
+      "careerPageName": "Empresa Velha",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-11-01T10:00:00.000Z",
+      "workplaceType": "on-site",
+      "city": "São Paulo",
+      "state": "São Paulo",
+      "jobUrl": "https://velha.gupy.io/job/9100004"
+    }
+  ],
+  "pagination": { "offset": 0, "limit": 100, "total": 4 }
+}

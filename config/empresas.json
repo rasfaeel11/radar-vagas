@@ -17,5 +17,16 @@
     { "slug": "neon", "nome": "Neon" },
     { "slug": "swile", "nome": "Swile" }
   ],
-  "pandape": [{ "slug": "drumattos", "nome": "Grupo Drumattos" }]
+  "pandape": [{ "slug": "drumattos", "nome": "Grupo Drumattos" }],
+  "gupy": {
+    "termos": [
+      "desenvolvedor",
+      "programador",
+      "backend",
+      "fullstack",
+      "suporte técnico",
+      "help desk",
+      "service desk"
+    ]
+  }
 }

@@ -60,6 +60,7 @@ describe("criarFontesPadrao", () => {
         greenhouse: [{ slug: "wildlifestudios", nome: "Wildlife Studios" }],
         lever: [{ slug: "neon", nome: "Neon" }],
         pandape: [{ slug: "drumattos", nome: "Grupo Drumattos" }],
+        gupy: { termos: ["desenvolvedor", "suporte"] },
       },
     });
 
@@ -69,6 +70,15 @@ describe("criarFontesPadrao", () => {
       "greenhouse:wildlifestudios",
       "lever:neon",
       "pandape:drumattos",
+      "gupy:portal",
     ]);
+  });
+
+  it("não cria a fonte da Gupy sem termos", () => {
+    const fontes = criarFontesPadrao({
+      repos: [],
+      empresas: { greenhouse: [], lever: [], pandape: [], gupy: { termos: [] } },
+    });
+    expect(fontes).toEqual([]);
   });
 });

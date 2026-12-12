@@ -20,6 +20,7 @@ describe("arquivos reais em config/", () => {
     const empresas = carregarEmpresas();
     expect(empresas.greenhouse.length).toBeGreaterThan(0);
     expect(empresas.lever.length).toBeGreaterThan(0);
+    expect(empresas.gupy.termos.length).toBeGreaterThan(0);
   });
 
   it("carrega e valida config/repos.json", () => {
