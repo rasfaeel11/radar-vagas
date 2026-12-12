@@ -78,3 +78,14 @@ Página pública de vagas de cada empresa em `https://{slug}.pandape.infojobs.co
 - Data só com dia e mês (`11 dez`): o ano é deduzido, e a janela de coleta é comparada por dia (UTC−3).
 - Detalhe `/Detail/{id}`: a descrição fica em `#description`, até `#Requirements`.
 - Encontrar o slug: é o subdomínio do link da vaga no InfoJobs/Pandapé.
+
+## Gupy
+
+Busca aberta do portal de vagas, sem login: `GET https://portal.gupy.io/api/job-search/jobs?jobName=<termo>&offset=N&limit=100`.
+
+- **Não é API oficial documentada** (a API da Gupy é para empresas, com token). O formato pode mudar sem aviso: o host antigo `employability-portal.gupy.io` saiu do ar em out/2026.
+- Os termos ficam em `config/empresas.json`, em `gupy.termos`. Cada termo busca até 3 páginas de 100 vagas por execução.
+- Resposta: `{ data: [...], pagination: {...} }`. Offset a partir de 10.000 dá HTTP 400.
+- Campos usados: `id`, `name` (título), `description` (HTML), `careerPageName` (empresa), `jobUrl`, `publishedDate`, `city`, `state`, `workplaceType` (`remote` / `hybrid` / `on-site`, com `isRemoteWork` de reserva), `type` (`vacancy_type_effective`, `vacancy_legal_entity`, ...).
+- Vagas de empresa `Confidencial` são puladas. A mesma vaga achada por dois termos entra uma vez só.
+- Se vier vaga mas nenhuma com data legível, o adaptador lança erro, pra a mudança de formato aparecer em `errosFontes`.

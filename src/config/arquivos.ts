@@ -47,6 +47,8 @@ export const empresasConfigSchema = z.object({
   lever: z.array(empresaSchema),
   /** Pandapé (InfoJobs): slug é o subdomínio de `{slug}.pandape.infojobs.com.br`. */
   pandape: z.array(empresaSchema).default([]),
+  /** Gupy: termos buscados no portal de vagas (`portal.gupy.io`), não empresas. */
+  gupy: z.object({ termos: listaTextos }).default({ termos: [] }),
 });
 
 export const reposConfigSchema = z.object({

@@ -49,14 +49,14 @@ Estas duas funções eram reservadas ao autor como treino de TypeScript (regra d
 ```
 src/
   core/        funções puras: normalizar, deduplicar, pontuar. Sem I/O.
-  fontes/      um adaptador por fonte (github.ts, greenhouse.ts, lever.ts, pandape.ts)
+  fontes/      um adaptador por fonte (github.ts, greenhouse.ts, lever.ts, pandape.ts, gupy.ts)
   store/       SQLite (better-sqlite3): vagas, envios, acoes
   notificar/   resumo diário por e-mail (nodemailer/SMTP) e bot do Telegram (botões)
   jobs/        coleta agendada (node-cron), resumo e ciclo (modo GitHub Actions)
   fila/        fila de candidatura do Duet (repo privado: fila.json e candidaturas.json)
 config/
   perfis.json      perfis "dev" e "suporte"
-  empresas.json    empresas do Greenhouse, do Lever e do Pandapé (preenchido à mão)
+  empresas.json    empresas do Greenhouse, do Lever e do Pandapé, e termos da Gupy (preenchido à mão)
 ```
 
 ### Busca de termos
@@ -81,6 +81,7 @@ config/
 | Greenhouse (board público por empresa)                            | `GET https://boards-api.greenhouse.io/v1/boards/{empresa}/jobs?content=true`   |
 | Lever (board público por empresa)                                 | `GET https://api.lever.co/v0/postings/{empresa}?mode=json`                     |
 | Pandapé/InfoJobs (página pública de vagas por empresa, HTML)      | `GET https://{empresa}.pandape.infojobs.com.br/?PageNumber=N` e `/Detail/{id}` |
+| Gupy (busca aberta do portal, não oficial)                        | `GET https://portal.gupy.io/api/job-search/jobs?jobName=<termo>&offset=N`      |
 
 Repos do GitHub: `backend-br/vagas`, `frontendbr/vagas` e outros da mesma família que estiverem ativos.
 
@@ -171,6 +172,7 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 - [x] `greenhouse.ts` lendo empresas de `config/empresas.json`
 - [x] `lever.ts` lendo empresas de `config/empresas.json`
 - [x] `pandape.ts` (InfoJobs) lendo empresas de `config/empresas.json`
+- [x] `gupy.ts` lendo os termos de `config/empresas.json`
 - [x] Tratamento de erro por fonte (uma fonte falhando não derruba as outras)
 - [x] Testes com fixtures (JSON real salvo, sem rede)
 

@@ -2,6 +2,7 @@ import type { EmpresasConfig } from "../config/arquivos.js";
 import type { VagaBruta } from "../core/tipos.js";
 import { criarFontesGithub } from "./github.js";
 import { criarFontesGreenhouse } from "./greenhouse.js";
+import { criarFontesGupy } from "./gupy.js";
 import { criarFontesLever } from "./lever.js";
 import { criarFontesPandape } from "./pandape.js";
 import type { AdaptadorFonte, ErroColeta, FetchFn, ResultadoColeta } from "./tipos.js";
@@ -27,6 +28,9 @@ export function criarFontesPadrao(opcoes: OpcoesFontesPadrao): AdaptadorFonte[] 
       fetchFn: opcoes.fetchFn,
     }),
     ...criarFontesPandape(opcoes.empresas.pandape, {
+      fetchFn: opcoes.fetchFn,
+    }),
+    ...criarFontesGupy(opcoes.empresas.gupy.termos, {
       fetchFn: opcoes.fetchFn,
     }),
   ];
