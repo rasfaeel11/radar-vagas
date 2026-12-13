@@ -32,6 +32,7 @@ async function iniciar(): Promise<void> {
     repos: repos.github,
     empresas,
     tokenGithub: env.GITHUB_TOKEN,
+    logger,
   });
 
   const bot = criarBot({

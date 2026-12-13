@@ -36,6 +36,8 @@ export interface OpcoesGupy {
   fetchFn?: FetchFn;
   /** Máximo de páginas (de 100 vagas) por termo, por execução. */
   maxPaginas?: number;
+  /** Recebe uma linha por termo com quantas vagas vieram e quantas estão na janela. */
+  log?: (mensagem: string) => void;
 }
 
 /** Tipos de contratação da Gupy em texto que o `normalizarVaga` reconhece. */
@@ -121,6 +123,9 @@ export function criarFonteGupy(termos: readonly string[], opcoes: OpcoesGupy = {
       let linhasComData = 0;
 
       for (const termo of termos) {
+        let linhasTermo = 0;
+        let naJanelaTermo = 0;
+        let maisRecente: Date | null = null;
         for (let pagina = 0; pagina < maxPaginas; pagina++) {
           const params = new URLSearchParams({
             jobName: termo,
@@ -145,10 +150,13 @@ export function criarFonteGupy(termos: readonly string[], opcoes: OpcoesGupy = {
 
           for (const item of dados as VagaGupy[]) {
             linhas++;
+            linhasTermo++;
             const data = extrairData(item);
             if (!data) continue;
             linhasComData++;
+            if (!maisRecente || data > maisRecente) maisRecente = data;
             if (data.getTime() < limiteMs) continue;
+            naJanelaTermo++;
 
             const vaga = converterVagaGupy(item, data);
             if (!vaga || vistas.has(vaga.idExterno)) continue;
@@ -158,6 +166,10 @@ export function criarFonteGupy(termos: readonly string[], opcoes: OpcoesGupy = {
 
           if (dados.length < LIMITE_POR_PAGINA) break;
         }
+        opcoes.log?.(
+          `[gupy] "${termo}": ${linhasTermo} vaga(s) na resposta, ${naJanelaTermo} na janela` +
+            (maisRecente ? `, mais recente ${maisRecente.toISOString()}` : ""),
+        );
       }
 
       if (linhas > 0 && linhasComData === 0) {

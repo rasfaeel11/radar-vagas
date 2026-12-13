@@ -7,11 +7,17 @@ import { criarFontesLever } from "./lever.js";
 import { criarFontesPandape } from "./pandape.js";
 import type { AdaptadorFonte, ErroColeta, FetchFn, ResultadoColeta } from "./tipos.js";
 
+/** Só a parte do logger que as fontes usam (evita depender de `jobs/`). */
+interface LoggerFontes {
+  info(mensagem: string): void;
+}
+
 export interface OpcoesFontesPadrao {
   repos: readonly string[];
   empresas: EmpresasConfig;
   tokenGithub?: string;
   fetchFn?: FetchFn;
+  logger?: LoggerFontes;
 }
 
 /** Monta todos os adaptadores configurados em `config/repos.json` e `config/empresas.json`. */
@@ -32,6 +38,7 @@ export function criarFontesPadrao(opcoes: OpcoesFontesPadrao): AdaptadorFonte[] 
     }),
     ...criarFontesGupy(opcoes.empresas.gupy.termos, {
       fetchFn: opcoes.fetchFn,
+      log: opcoes.logger ? (mensagem) => opcoes.logger?.info(mensagem) : undefined,
     }),
   ];
 }
@@ -48,6 +55,7 @@ export async function coletarVagas(
 
   const vagas: VagaBruta[] = [];
   const erros: ErroColeta[] = [];
+  const porFonte: Record<string, number> = {};
 
   for (let i = 0; i < resultados.length; i++) {
     const res = resultados[i];
@@ -56,11 +64,12 @@ export async function coletarVagas(
 
     if (res.status === "fulfilled") {
       vagas.push(...res.value);
+      porFonte[fonte.nome] = res.value.length;
     } else {
       const erro = res.reason instanceof Error ? res.reason : new Error(String(res.reason));
       erros.push({ fonte: fonte.nome, erro });
     }
   }
 
-  return { vagas, erros };
+  return { vagas, erros, porFonte };
 }

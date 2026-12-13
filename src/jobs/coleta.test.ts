@@ -3,7 +3,7 @@ import type { Perfil, ResultadoPontuacao, Vaga, VagaBruta } from "../core/tipos.
 import type { AdaptadorFonte } from "../fontes/tipos.js";
 import { abrirBanco, criarRepositorio } from "../store/banco.js";
 import type { RepositorioVagas } from "../store/tipos.js";
-import { executarColeta } from "./coleta.js";
+import { executarColeta, resumirPorFonte } from "./coleta.js";
 import type { Logger } from "./logger.js";
 
 const AGORA = new Date("2026-11-19T11:00:00.000Z");
@@ -220,5 +220,22 @@ describe("executarColeta", () => {
     });
     expect(segunda.aposDeduplicacao).toBe(0);
     expect(segunda.salvas).toBe(0);
+  });
+});
+
+describe("resumirPorFonte", () => {
+  it("soma por tipo de fonte e mostra as que vieram vazias", () => {
+    expect(
+      resumirPorFonte({
+        "github:backend-br/vagas": 2,
+        "github:frontendbr/vagas": 1,
+        "lever:neon": 0,
+        "gupy:portal": 7,
+      }),
+    ).toBe("github=3, lever=0, gupy=7");
+  });
+
+  it("avisa quando nenhuma fonte respondeu", () => {
+    expect(resumirPorFonte({})).toBe("nenhuma fonte respondeu");
   });
 });

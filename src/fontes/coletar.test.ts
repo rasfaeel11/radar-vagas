@@ -49,6 +49,7 @@ describe("coletarVagas", () => {
     expect(resultado.erros).toHaveLength(1);
     expect(resultado.erros[0]?.fonte).toBe("greenhouse:quebrada");
     expect(resultado.erros[0]?.erro.message).toBe("HTTP 503");
+    expect(resultado.porFonte).toEqual({ "github:backend-br/vagas": 2, "lever:neon": 1 });
   });
 });
 

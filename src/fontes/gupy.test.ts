@@ -105,6 +105,21 @@ describe("criarFonteGupy", () => {
     await expect(fonte.buscar(DESDE)).rejects.toThrow(/data de publicação/);
   });
 
+  it("registra por termo quantas vagas vieram e quantas estão na janela", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => respostaJson(FIXTURE));
+    const linhas: string[] = [];
+    const fonte = criarFonteGupy(["desenvolvedor"], {
+      fetchFn: fetchMock,
+      log: (m) => linhas.push(m),
+    });
+
+    await fonte.buscar(DESDE);
+
+    expect(linhas).toEqual([
+      '[gupy] "desenvolvedor": 4 vaga(s) na resposta, 3 na janela, mais recente 2026-12-11T14:00:00.000Z',
+    ]);
+  });
+
   it("lista vazia não é erro", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => respostaJson({ data: [] }));
     const fonte = criarFonteGupy(["dev"], { fetchFn: fetchMock });

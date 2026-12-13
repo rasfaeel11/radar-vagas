@@ -36,6 +36,17 @@ export interface ResultadoExecucaoColeta {
   duracaoMs: number;
 }
 
+/** Soma as vagas por tipo de fonte ("github:a/b" e "github:c/d" viram "github=N"). */
+export function resumirPorFonte(porFonte: Readonly<Record<string, number>>): string {
+  const somas = new Map<string, number>();
+  for (const [nome, total] of Object.entries(porFonte)) {
+    const tipo = nome.split(":")[0] ?? nome;
+    somas.set(tipo, (somas.get(tipo) ?? 0) + total);
+  }
+  if (somas.size === 0) return "nenhuma fonte respondeu";
+  return [...somas.entries()].map(([tipo, total]) => `${tipo}=${total}`).join(", ");
+}
+
 /**
  * Executa o pipeline completo de coleta:
  * fontes → normalizar → deduplicar → pontuar → escolherPerfil → salvar.
@@ -59,7 +70,11 @@ export async function executarColeta(
     `[coleta] iniciando (${opcoes.fontes.length} fontes, desde ${desdeColeta.toISOString()})`,
   );
 
-  const { vagas: brutas, erros: errosFontes } = await coletarVagas(opcoes.fontes, desdeColeta);
+  const {
+    vagas: brutas,
+    erros: errosFontes,
+    porFonte,
+  } = await coletarVagas(opcoes.fontes, desdeColeta);
 
   for (const erroFonte of errosFontes) {
     logger.warn(`[coleta] falha na fonte ${erroFonte.fonte}: ${erroFonte.erro.message}`);
@@ -99,6 +114,8 @@ export async function executarColeta(
       });
     }
   }
+
+  logger.info(`[coleta] por fonte: ${resumirPorFonte(porFonte)}`);
 
   const salvas = opcoes.repo.salvarVagas(paraSalvar, agora);
   const duracaoMs = Math.max(0, Date.now() - inicioMs);
