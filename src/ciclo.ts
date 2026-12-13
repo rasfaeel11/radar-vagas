@@ -41,6 +41,7 @@ async function main(): Promise<number> {
       repos: repos.github,
       empresas,
       tokenGithub: env.GITHUB_TOKEN,
+      logger,
     });
     const telegram = configTelegram(env);
     const email = configEmail(env);

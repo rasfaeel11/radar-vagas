@@ -21,4 +21,6 @@ export interface ErroColeta {
 export interface ResultadoColeta {
   vagas: VagaBruta[];
   erros: ErroColeta[];
+  /** Vagas devolvidas por adaptador (pelo `nome`); fontes com erro ficam de fora. */
+  porFonte: Record<string, number>;
 }
