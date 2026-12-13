@@ -13,7 +13,7 @@ O modo servidor precisa do Telegram; o resumo por e-mail é só no modo GitHub A
 
 ## Modo GitHub Actions (recomendado)
 
-O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) roda a cada 15 min:
+O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) está agendado a cada 15 min e, além disso, em horários fixos: de 3 em 3 horas (às :23) e cinco vezes entre 8h e 10h20 (horário de Recife). Em cada rodada ele:
 
 1. baixa e decifra o banco do branch `dados` (`node dist/dados.js baixar`);
 2. processa cliques e `/semana` pendentes no Telegram (só se o Telegram estiver configurado);
@@ -21,7 +21,9 @@ O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) roda 
 4. envia o resumo (e-mail e/ou Telegram) se já passou de `HORA_RESUMO` (padrão 8h, America/Recife) e ele ainda não saiu hoje;
 5. cifra e salva o banco de volta no branch `dados` (um commit só, sem histórico, com 7 backups rotativos, um por dia da semana).
 
-Como as decisões usam o estado salvo no banco, atrasos do agendador do GitHub (comuns, de 5 a 30 min) não fazem perder coleta nem resumo.
+Como as decisões usam o estado salvo no banco, atrasos do agendador do GitHub não fazem perder coleta nem resumo: o resumo sai na primeira rodada depois de `HORA_RESUMO`.
+
+O GitHub não garante o agendamento. Em dez/2026, o "a cada 15 min" disparou só 1 ou 2 vezes por dia, e num dia a única rodada foi às 6:39, antes do resumo. Os horários fixos existem por isso, mas também podem atrasar. Se ainda falhar, um serviço externo de cron pode chamar `POST /repos/{dono}/{repo}/actions/workflows/ciclo.yml/dispatches` com um token fino que tenha só permissão de Actions nesse repo.
 
 ### Configurar (uma vez, em qualquer computador)
 

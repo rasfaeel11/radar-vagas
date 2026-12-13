@@ -79,7 +79,7 @@ O bot ignora qualquer chat e usuário diferentes dos configurados.
 
 ## Rodando
 
-O radar roda **no GitHub Actions** (grátis, sem servidor): a cada 15 min ele processa os cliques do Telegram (se usar), coleta a cada 3h e manda o resumo às 8h. O banco fica criptografado no branch `dados`. Configure uma vez:
+O radar roda **no GitHub Actions** (grátis, sem servidor): processa os cliques do Telegram (se usar), coleta a cada 3h e manda o resumo a partir das 8h. O GitHub pode atrasar as rodadas; veja `docs/deploy.md`. O banco fica criptografado no branch `dados`. Configure uma vez:
 
 ```bash
 npm run configurar:actions                    # precisa do gh logado e do .env preenchido
