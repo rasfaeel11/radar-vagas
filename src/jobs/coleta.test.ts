@@ -152,8 +152,8 @@ describe("executarColeta", () => {
       pontuar: pontuarFake,
     });
 
-    // Janela padrão de 24h antes de AGORA
-    expect(desdesRecebidos[0]?.toISOString()).toBe("2026-11-18T11:00:00.000Z");
+    // Janela padrão de 3 dias antes de AGORA
+    expect(desdesRecebidos[0]?.toISOString()).toBe("2026-11-16T11:00:00.000Z");
 
     expect(resultado.brutas).toBe(5);
     expect(resultado.errosFontes).toHaveLength(1);
