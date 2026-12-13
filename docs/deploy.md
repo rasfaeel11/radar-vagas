@@ -43,7 +43,7 @@ gh workflow run ciclo.yml -f forcar=tudo
 gh run watch
 ```
 
-`forcar` aceita `nada`, `coleta`, `resumo` ou `tudo`. Para buscar vagas mais antigas que 24h (por exemplo, na primeira vez ou depois de uma pausa), use `dias`: `gh workflow run ciclo.yml -f forcar=tudo -f dias=7`. Vagas que já estão no banco não voltam. Também dá para disparar pela aba **Actions → ciclo → Run workflow**.
+`forcar` aceita `nada`, `coleta`, `resumo` ou `tudo`. Cada coleta olha as vagas publicadas nos últimos 3 dias (o GitHub às vezes passa horas sem rodar, e a deduplicação impede que a mesma vaga chegue duas vezes). Para mudar esse padrão, crie a variável `JANELA_COLETA_DIAS` (1 a 30) em **Settings → Secrets and variables → Actions → Variables**. Para buscar vagas mais antigas só uma vez (por exemplo, na primeira vez ou depois de uma pausa), use `dias`: `gh workflow run ciclo.yml -f forcar=tudo -f dias=7`. Vagas que já estão no banco não voltam. Também dá para disparar pela aba **Actions → ciclo → Run workflow**.
 
 ### Segurança dos dados
 

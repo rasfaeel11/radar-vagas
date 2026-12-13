@@ -10,7 +10,12 @@ import { criarLoggerConsole, type Logger } from "./logger.js";
 
 const MS_HORA = 60 * 60 * 1000;
 const MS_DIA = 24 * MS_HORA;
-export const JANELA_COLETA_HORAS_PADRAO = 24;
+/**
+ * Quantas horas para trás cada coleta olha. 3 dias porque o GitHub Actions às vezes
+ * passa muitas horas sem rodar; com 24h, vagas publicadas nesse intervalo ficavam de fora.
+ * Repetição não é problema: a deduplicação (JANELA_DEDUP_DIAS) descarta o que já está no banco.
+ */
+export const JANELA_COLETA_HORAS_PADRAO = 72;
 
 export interface OpcoesExecucaoColeta {
   fontes: readonly AdaptadorFonte[];
