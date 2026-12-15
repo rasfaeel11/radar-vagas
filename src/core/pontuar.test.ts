@@ -213,10 +213,49 @@ describe("pontuar", () => {
       expect(pontuar(vaga({ modalidade: "remoto" }), dev).score).toBe(15);
     });
 
-    it("híbrido em local aceito +10; em outro lugar 0", () => {
+    it("híbrido em local aceito +10; fora da Região Metropolitana do Recife (ou sem local) descarta", () => {
       expect(pontuar(vaga({ modalidade: "hibrido", local: "Recife - PE" }), dev).score).toBe(10);
-      const sp = pontuar(vaga({ modalidade: "hibrido", local: "São Paulo" }), dev);
-      expect(sp).toMatchObject({ score: 0, descartada: false });
+      expect(
+        pontuar(vaga({ modalidade: "hibrido", local: "Olinda - Pernambuco" }), dev).score,
+      ).toBe(10);
+      const sp = pontuar(vaga({ modalidade: "hibrido", local: "São Paulo - São Paulo" }), dev);
+      expect(sp).toMatchObject({ score: 0, descartada: true });
+      expect(sp.motivos[0]).toContain("híbrido fora dos locais aceitos");
+      expect(pontuar(vaga({ modalidade: "hibrido", local: null }), dev).descartada).toBe(true);
+    });
+
+    it("híbrido de SP com título, stack e nível bons ainda descarta (caso do resumo de 15/12)", () => {
+      const r = pontuar(
+        vaga({
+          titulo: "desenvolvedor junior",
+          descricao: "typescript node react postgres",
+          nivel: "junior",
+          modalidade: "hibrido",
+          local: "São Paulo - São Paulo",
+        }),
+        dev,
+      );
+      expect(r.descartada).toBe(true);
+    });
+
+    it("Pernambuco fora da região metropolitana não conta como local aceito", () => {
+      expect(
+        pontuar(vaga({ modalidade: "presencial", local: "Caruaru - Pernambuco" }), suporte)
+          .descartada,
+      ).toBe(true);
+      expect(
+        pontuar(
+          vaga({ modalidade: "presencial", local: "Cabo de Santo Agostinho - Pernambuco" }),
+          suporte,
+        ).descartada,
+      ).toBe(false);
+    });
+
+    it("remoto passa de qualquer lugar", () => {
+      expect(pontuar(vaga({ modalidade: "remoto", local: "São Paulo - SP" }), dev)).toMatchObject({
+        score: 15,
+        descartada: false,
+      });
     });
 
     it("presencial em local aceito não pontua nem descarta", () => {

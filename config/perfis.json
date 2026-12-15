@@ -28,7 +28,25 @@
     ],
     "niveis": ["estagio", "junior"],
     "modalidades": ["remoto", "hibrido"],
-    "locaisPresencialAceito": ["recife", "jaboatão", "pernambuco"]
+    "locaisPresencialAceito": [
+      "recife",
+      "jaboatão",
+      "olinda",
+      "paulista",
+      "camaragibe",
+      "cabo de santo agostinho",
+      "são lourenço da mata",
+      "abreu e lima",
+      "igarassu",
+      "ipojuca",
+      "moreno",
+      "itapissuma",
+      "itamaracá",
+      "araçoiaba",
+      "goiana",
+      "região metropolitana do recife",
+      "grande recife"
+    ]
   },
   "suporte": {
     "titulosBons": ["suporte", "sustentação", "help desk", "service desk", "n1", "n2"],
@@ -37,6 +55,24 @@
     "eliminatorios": ["sênior", "senior", "coordenador", "5 anos"],
     "niveis": ["estagio", "junior", "desconhecido"],
     "modalidades": ["remoto", "hibrido"],
-    "locaisPresencialAceito": ["recife", "jaboatão", "pernambuco"]
+    "locaisPresencialAceito": [
+      "recife",
+      "jaboatão",
+      "olinda",
+      "paulista",
+      "camaragibe",
+      "cabo de santo agostinho",
+      "são lourenço da mata",
+      "abreu e lima",
+      "igarassu",
+      "ipojuca",
+      "moreno",
+      "itapissuma",
+      "itamaracá",
+      "araçoiaba",
+      "goiana",
+      "região metropolitana do recife",
+      "grande recife"
+    ]
   }
 }
