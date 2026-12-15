@@ -76,7 +76,7 @@ export interface Perfil {
 
 export interface ResultadoPontuacao {
   score: number;
-  /** `true` quando a vaga foi eliminada (termo eliminatório no título, presencial fora dos locais). */
+  /** `true` quando a vaga foi eliminada (termo eliminatório no título, híbrido/presencial fora dos locais). */
   descartada: boolean;
   /** Frases curtas explicando o score. Os 2 primeiros aparecem no Telegram. */
   motivos: string[];

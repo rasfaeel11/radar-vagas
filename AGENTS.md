@@ -91,19 +91,19 @@ Mesma **empresa** + **título normalizado** (minúsculas, sem acento, sem "vaga 
 
 ### Pontuação (sugerida, ajustar após ver vagas reais)
 
-| Critério                                    | Pontos                                           |
-| ------------------------------------------- | ------------------------------------------------ |
-| Termo eliminatório no título                | vaga descartada                                  |
-| Título bate com `titulosBons`               | +20                                              |
-| Cada termo de `stackForte` na descrição     | +10 (máx. +40)                                   |
-| Cada termo de `stackOk`                     | +5 (máx. +15)                                    |
-| Nível dentro de `niveis`                    | +15                                              |
-| Remoto                                      | +15                                              |
-| Híbrido em Recife                           | +10                                              |
-| Presencial fora de `locaisPresencialAceito` | descartada                                       |
-| Termo eliminatório só na descrição          | −25 (não elimina: "não exigimos 3 anos" é comum) |
+| Critério                                                              | Pontos                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------ |
+| Termo eliminatório no título                                          | vaga descartada                                  |
+| Título bate com `titulosBons`                                         | +20                                              |
+| Cada termo de `stackForte` na descrição                               | +10 (máx. +40)                                   |
+| Cada termo de `stackOk`                                               | +5 (máx. +15)                                    |
+| Nível dentro de `niveis`                                              | +15                                              |
+| Remoto                                                                | +15                                              |
+| Híbrido em local aceito (Grande Recife)                               | +10                                              |
+| Híbrido ou presencial fora de `locaisPresencialAceito` (ou sem local) | descartada                                       |
+| Termo eliminatório só na descrição                                    | −25 (não elimina: "não exigimos 3 anos" é comum) |
 
-Local de Recife e presencial: quando a vaga não tem `local` (comum nas issues do GitHub), a cidade é procurada no **título original**, inclusive na tag `[Recife - Híbrido]`.
+`locaisPresencialAceito` lista as cidades da Região Metropolitana do Recife; remoto passa de qualquer lugar. Local de Recife, híbrido e presencial: quando a vaga não tem `local` (comum nas issues do GitHub), a cidade é procurada no **título original**, inclusive na tag `[Recife - Híbrido]`.
 
 A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja **≥ 40**. Pontuar deve devolver também os **motivos** (lista legível de por que ganhou/perdeu pontos).
 

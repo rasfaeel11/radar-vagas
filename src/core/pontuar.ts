@@ -5,7 +5,8 @@
  * - cada termo de stackForte (título, descrição ou labels) → +10, máx. +40
  * - cada termo de stackOk → +5, máx. +15
  * - nível dentro de niveis → +15
- * - remoto → +15 · híbrido em local aceito → +10 · presencial fora dos locais aceitos → descartada
+ * - remoto → +15 (de qualquer lugar) · híbrido em local aceito → +10
+ * - híbrido ou presencial fora dos locais aceitos (ou sem local) → descartada
  *   (sem `local`, a cidade é procurada no título: "[Recife - Híbrido] Dev Júnior")
  * - termo eliminatório só na descrição/labels → −25 (uma vez, não elimina)
  *
@@ -50,8 +51,9 @@ export function pontuar(vaga: Vaga, perfil: Perfil): ResultadoPontuacao {
   const noLocalAceito = normalizarTermos(perfil.locaisPresencialAceito).some((t) =>
     contemTermo(local, t),
   );
-  if (vaga.modalidade === "presencial" && !noLocalAceito) {
-    return descartar(`presencial fora dos locais aceitos (${vaga.local ?? "sem local"})`);
+  if ((vaga.modalidade === "presencial" || vaga.modalidade === "hibrido") && !noLocalAceito) {
+    const modalidade = vaga.modalidade === "hibrido" ? "híbrido" : "presencial";
+    return descartar(`${modalidade} fora dos locais aceitos (${vaga.local ?? "sem local"})`);
   }
 
   let score = 0;
