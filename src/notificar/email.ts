@@ -4,8 +4,8 @@ import type { Modalidade } from "../core/tipos.js";
 import { extrairEmailCandidatura } from "../fila/formato.js";
 import type { RepositorioVagas, VagaSalva } from "../store/tipos.js";
 import { escaparHtmlTelegram as escaparHtml } from "./formatar.js";
+import { MS_JANELA_RESUMO } from "./janela.js";
 
-const MS_24H = 24 * 60 * 60 * 1000;
 const LIMITE_PADRAO_PERFIL = 15;
 
 const ROTULO_MODALIDADE: Record<Modalidade, string> = {
@@ -147,12 +147,12 @@ export interface ResultadoResumoEmail {
 }
 
 /**
- * Envia um único e-mail com as vagas não enviadas das últimas 24h (por score,
+ * Envia um único e-mail com as vagas não enviadas dos últimos 3 dias (por score,
  * até `limitePorPerfil` por perfil). Sem vaga nova, não manda nada.
  */
 export async function enviarResumoEmail(opcoes: OpcoesResumoEmail): Promise<ResultadoResumoEmail> {
   const limite = opcoes.limitePorPerfil ?? LIMITE_PADRAO_PERFIL;
-  const desde = new Date(opcoes.agora.getTime() - MS_24H);
+  const desde = new Date(opcoes.agora.getTime() - MS_JANELA_RESUMO);
 
   const grupos: GrupoResumo[] = opcoes.perfis.map((perfil) => ({
     perfil,

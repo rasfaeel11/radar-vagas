@@ -10,7 +10,7 @@ Instruções para **qualquer agente de IA** (Claude, Codex, Copilot, Gemini, Cur
 
 Agregador pessoal de vagas. Puxa vagas de **fontes abertas**, filtra pelo perfil, dá um **score** para cada uma e manda um **resumo diário por e-mail** (Telegram é opcional). A **candidatura é automática**, feita pelo **Claude Duet** (agente da Anthropic com navegador próprio), que lê a fila de vagas num repositório privado do GitHub.
 
-Toda manhã chega um e-mail com as vagas novas das últimas 24h que passaram no filtro, ordenadas por score (com o e-mail de candidatura quando a vaga pede currículo por e-mail). Quem usar o Telegram recebe as mesmas vagas lá, com os botões **Apliquei** e **Descartar**; o que é clicado fica registrado.
+Toda manhã chega um e-mail com as vagas novas (ainda não enviadas, coletadas nos últimos 3 dias) que passaram no filtro, ordenadas por score (com o e-mail de candidatura quando a vaga pede currículo por e-mail). Quem usar o Telegram recebe as mesmas vagas lá, com os botões **Apliquei** e **Descartar**; o que é clicado fica registrado.
 
 ### Candidatura automática (Claude Duet)
 

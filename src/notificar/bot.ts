@@ -6,6 +6,7 @@ import {
   formatarResumoSemana,
   formatarVaga,
 } from "./formatar.js";
+import { MS_JANELA_RESUMO } from "./janela.js";
 
 const MS_24H = 24 * 60 * 60 * 1000;
 const MS_7D = 7 * MS_24H;
@@ -116,14 +117,14 @@ export function criarBot(opcoes: OpcoesBot): Bot {
 }
 
 /**
- * Envia o resumo diário (vagas não enviadas das últimas 24h, ordenadas por score,
+ * Envia o resumo diário (vagas não enviadas dos últimos 3 dias, ordenadas por score,
  * até `limitePorTopico` por tópico) e registra cada envio em `envios`.
  */
 export async function enviarResumoDiario(
   opcoes: OpcoesResumoDiario,
 ): Promise<ResultadoResumoDiario> {
   const limite = opcoes.limitePorTopico ?? LIMITE_PADRAO_TOPICO;
-  const desde = new Date(opcoes.agora.getTime() - MS_24H);
+  const desde = new Date(opcoes.agora.getTime() - MS_JANELA_RESUMO);
 
   const enviadosPorPerfil: Record<string, number> = {};
   let totalEnviados = 0;
