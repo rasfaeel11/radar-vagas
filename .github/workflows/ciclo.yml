@@ -81,6 +81,7 @@ jobs:
         run: node dist/dados.js baixar
 
       - name: Ciclo (Telegram, coleta, resumo por e-mail/Telegram, fila do Duet)
+        id: ciclo
         env:
           FORCAR: ${{ inputs.forcar || 'nada' }}
           # Vazio = 3 dias (padrão do código). A variável do repositório muda o padrão.
@@ -93,6 +94,16 @@ jobs:
         if: always() && steps.restaurar.outcome == 'success'
         run: |
           if [ -f "$DB_PATH" ]; then node dist/dados.js enviar; fi
+
+      - name: Agendar o próximo resumo (despertador)
+        # O agendador do GitHub pula as rodadas da manhã. O despertador.yml espera até
+        # HORA_RESUMO:05 e dispara este workflow; o GITHUB_TOKEN pode disparar
+        # workflow_dispatch, então não precisa de token pessoal nem de serviço externo.
+        if: always() && steps.ciclo.outputs.despertar_em != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALVO: ${{ steps.ciclo.outputs.despertar_em }}
+        run: gh workflow run despertador.yml -R "$GITHUB_REPOSITORY" -f ate="$ALVO" || echo "não consegui agendar o despertador"
 
       - name: Manter agendamento ativo
         # GitHub desativa cron de repo público após 60 dias sem atividade

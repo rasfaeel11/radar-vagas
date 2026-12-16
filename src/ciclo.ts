@@ -6,12 +6,14 @@
  *
  * Não rode junto com `npm start`: os dois disputam as atualizações do bot.
  */
+import { appendFileSync } from "node:fs";
 import { carregarEmpresas, carregarPerfis, carregarRepos } from "./config/arquivos.js";
 import { carregarArquivoEnv, configEmail, configTelegram, validarEnv } from "./config/env.js";
 import { criarClienteRepoFila } from "./fila/repositorio.js";
 import { sincronizarFila } from "./fila/sincronizar.js";
 import { criarFontesPadrao } from "./fontes/coletar.js";
-import { executarCiclo, type Forcar } from "./jobs/ciclo.js";
+import { CHAVE_ULTIMO_RESUMO, executarCiclo, type Forcar } from "./jobs/ciclo.js";
+import { calcularDespertar } from "./jobs/despertar.js";
 import { executarColeta } from "./jobs/coleta.js";
 import { criarLoggerConsole } from "./jobs/logger.js";
 import { executarResumo } from "./jobs/resumo.js";
@@ -105,6 +107,18 @@ async function main(): Promise<number> {
               })
           : undefined,
     });
+
+    // Diz ao workflow quando disparar o próximo resumo (despertador.yml), porque o
+    // agendador do GitHub pula as rodadas da manhã. Fora do Actions não faz nada.
+    const saida = process.env.GITHUB_OUTPUT;
+    if (saida) {
+      const alvo = calcularDespertar(new Date(), repo.lerEstado(CHAVE_ULTIMO_RESUMO), {
+        horaResumo: env.HORA_RESUMO,
+        timezone: env.TZ,
+      });
+      appendFileSync(saida, `despertar_em=${alvo.toISOString()}\n`);
+      logger.info(`[ciclo] próximo resumo agendado para ${alvo.toISOString()}`);
+    }
 
     return resultado.erros.length > 0 ? 1 : 0;
   } finally {

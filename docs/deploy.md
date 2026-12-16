@@ -23,7 +23,13 @@ O workflow [`.github/workflows/ciclo.yml`](../.github/workflows/ciclo.yml) está
 
 Como as decisões usam o estado salvo no banco, atrasos do agendador do GitHub não fazem perder coleta nem resumo: o resumo sai na primeira rodada depois de `HORA_RESUMO`.
 
-O GitHub não garante o agendamento. Em dez/2026, o "a cada 15 min" disparou só 1 ou 2 vezes por dia, e num dia a única rodada foi às 6:39, antes do resumo. Os horários fixos existem por isso, mas também podem atrasar. Se ainda falhar, um serviço externo de cron pode chamar `POST /repos/{dono}/{repo}/actions/workflows/ciclo.yml/dispatches` com um token fino que tenha só permissão de Actions nesse repo.
+O GitHub não garante o agendamento. Em dez/2026, o "a cada 15 min" disparou só 1 ou 2 vezes por dia, e num dia a única rodada foi às 6:39, antes do resumo. Os horários fixos existem por isso, mas também podem atrasar.
+
+Por isso há o **despertador** ([`.github/workflows/despertador.yml`](../.github/workflows/despertador.yml)). Ao fim de cada ciclo, o radar calcula a hora do próximo resumo (`HORA_RESUMO`:05 em Recife: hoje, se ainda não deu a hora, senão amanhã) e dispara o despertador com essa hora. O despertador espera até lá e dispara o ciclo por `workflow_dispatch`. Um job dura no máximo 6 h, então esperas maiores se encadeiam: depois de 5 h ele se agenda de novo com a mesma hora. Só um fica esperando (o mais novo cancela o anterior), e as rodadas do cron continuam como reserva e reativam a corrente se ela quebrar.
+
+Não precisa de token pessoal nem de serviço externo: o `GITHUB_TOKEN` não dispara workflows por push, mas dispara por `workflow_dispatch`. O job que espera consome minutos do Actions, que são gratuitos em repositório público; em repositório privado, ele gastaria quase 24 h de minutos por dia.
+
+Se mesmo assim falhar, um serviço externo de cron pode chamar `POST /repos/{dono}/{repo}/actions/workflows/ciclo.yml/dispatches` com um token fino que tenha só permissão de Actions nesse repo.
 
 ### Configurar (uma vez, em qualquer computador)
 

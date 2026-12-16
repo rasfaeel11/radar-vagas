@@ -1,0 +1,56 @@
+# Despertador do resumo da manhã. O agendador do GitHub atrasa ou pula as rodadas
+# da manhã, então cada ciclo agenda este workflow com a hora do próximo resumo
+# (HORA_RESUMO:05, America/Recife). Ele espera até lá e dispara o ciclo.
+# Um job dura no máximo 6 h, então esperas maiores se encadeiam: depois de 5 h
+# ele se agenda de novo com a mesma hora. Só fica um esperando por vez (o mais
+# novo cancela o anterior). Não precisa de token pessoal: o GITHUB_TOKEN pode
+# disparar workflow_dispatch. Detalhes em docs/deploy.md.
+name: despertador
+
+on:
+  workflow_dispatch:
+    inputs:
+      ate:
+        description: "Quando disparar o ciclo (ISO 8601 em UTC, ex.: 2026-12-17T11:05:00.000Z)"
+        required: true
+        type: string
+
+permissions:
+  actions: write # disparar o ciclo e o próprio despertador
+
+concurrency:
+  group: despertador
+  cancel-in-progress: true
+
+jobs:
+  esperar:
+    if: vars.CICLO_ATIVO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - name: Esperar e disparar o ciclo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATE: ${{ inputs.ate }}
+        run: |
+          set -eu
+          if ! printf '%s' "$ATE" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?Z$'; then
+            echo "hora inválida: $ATE"; exit 1
+          fi
+          alvo=$(date -u -d "$ATE" +%s)
+          falta=$(( alvo - $(date -u +%s) ))
+          if [ "$falta" -gt $(( 26 * 3600 )) ]; then
+            echo "hora a mais de 26 h daqui, ignorando: $ATE"; exit 0
+          fi
+          maximo=$(( 300 * 60 ))
+          if [ "$falta" -gt "$maximo" ]; then
+            echo "faltam $(( falta / 60 )) min; espero 5 h e me agendo de novo"
+            sleep "$maximo"
+            gh workflow run despertador.yml -R "$GITHUB_REPOSITORY" -f ate="$ATE"
+            exit 0
+          fi
+          if [ "$falta" -gt 0 ]; then
+            echo "faltam $(( falta / 60 )) min para $ATE"
+            sleep "$falta"
+          fi
+          gh workflow run ciclo.yml -R "$GITHUB_REPOSITORY" -f forcar=nada
