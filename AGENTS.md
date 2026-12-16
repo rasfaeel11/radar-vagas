@@ -202,6 +202,7 @@ A vaga entra no resumo do perfil em que tiver o **maior score**, desde que seja 
 ### Fase 7 — Deploy e operação
 
 - [x] Escolher onde rodar: **GitHub Actions** (`ciclo.yml` a cada 15 min, banco criptografado no branch `dados`); modo servidor 24h segue disponível (`docs/deploy.md`)
+- [x] Despertador do resumo (`despertador.yml`): cada ciclo agenda o próximo resumo, porque o agendador do GitHub pula as rodadas da manhã
 - [x] Backup do SQLite (diário via `CRON_BACKUP`, rotação, `npm run backup`)
 - [x] Documentar setup do bot e do grupo com Tópicos no README
 
